@@ -48,10 +48,11 @@ benefits without opening anything. Viability unconfirmed.
 unit; entirely independent of the vendor thereafter.
 
 **Track C — piggyback on the factory-test port.** The board carries an unpopulated
-`上位机1` ("host computer") header — the production test and calibration UART, wired
-straight to the MCU. Wiring an ESP32 there would leave the Wi-Fi module completely
-stock: the app keeps working, local control runs alongside it, and nothing is
-reflashed. Contingent on that port exposing a usable command set.
+`上位机1` ("host computer") header, traced to a **dedicated UART4** on the MCU —
+separate from the port serving the Wi-Fi module, with nothing else on the bus.
+Wiring an ESP32 there leaves the Wi-Fi module completely stock: the app keeps
+working, local control runs alongside it, nothing is reflashed, and it's reversible.
+Contingent on the production firmware answering there.
 
 Note for anyone arriving with the usual assumption: **ESPHome cannot target this
 chip**, and neither can LibreTiny. BL602 support comes from OpenBeken.

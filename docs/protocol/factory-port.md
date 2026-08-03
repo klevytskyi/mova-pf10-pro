@@ -1,0 +1,91 @@
+# 上位机1 — factory test port (Track C)
+
+An unpopulated 4-pad header wired to a **dedicated UART on the N32G435**, separate
+from the one serving the Wi-Fi module. If production firmware answers on it, this is
+the least invasive route to local control of the whole project.
+
+**Status: traced, not yet listened to.**
+
+## Pinout
+
+Traced with a multimeter; MCU functions from `../hardware/n32g435-pinout.md`.
+
+| Pad | Signal | MCU pin | Direction |
+|---|---|---|---|
+| 1 | GND | — | — |
+| 2 | **PB0 = `UART4_TX`** | LQFP48 pin 18 | MCU → host. **Listen here.** |
+| 3 | **PB1 = `UART4_RX`** | LQFP48 pin 19 | host → MCU. Drive here to send commands. |
+| 4 | VDD | — | Rail unmeasured — see the warning below |
+
+`上位机` (*shàngwèijī*) is standard Chinese industrial usage for the PC side of a
+PC↔device link; the counterpart `下位机` is the embedded MCU. This is the production
+line's test and calibration interface.
+
+## Why this route is attractive
+
+**UART4 is a separate peripheral from USART1**, which carries the Wi-Fi module. The
+MCU therefore has an otherwise-unused serial channel exposed on an unpopulated
+header, with nothing contending for the bus.
+
+Wiring an ESP32 here would mean:
+
+- The X-C13SG stays **completely stock** — no reflashing, no brick risk
+- The MOVAhome app and cloud **keep working**, with local control alongside
+- A private channel to the chip that actually runs the feeder
+- Reversible: unsolder four wires and the unit is factory-original
+
+Compare Track B, which requires flashing the module and permanently replaces its
+cloud function.
+
+## The open question
+
+Whether the production firmware enables UART4 at all. Three outcomes, in decreasing
+order of luck:
+
+1. **Live command set.** A test protocol accepting dispense, calibration and status
+   commands. Track C wins outright.
+2. **Factory mode only.** UART4 enabled behind a GPIO strap, a magic byte sequence,
+   or a boot-time window. Recoverable — find the trigger.
+3. **Write-only or disabled.** Diagnostics with no input handling, or the peripheral
+   never initialised. Track C is dead; nothing else is affected.
+
+## Method
+
+**1 — Measure pad 4 first.** Probe against pad 1 with the board powered, before
+connecting anything. It is labelled VDD but the rail and its direction are unverified.
+
+> ⚠️ **Do not power an ESP32 from pad 4**, even at 3.3 V. An ESP32 draws ~300 mA
+> peaks on transmit; this rail is sized for a test jig's logic, and browning out the
+> MCU mid-dispense is a bad failure mode. Power any future ESP32 from the DC input.
+
+**2 — Listen through boot.** Tap pad 2, ground on pad 1, adapter TX disconnected.
+Factory ports frequently emit a banner or self-test output unprompted, which settles
+outcome 3 immediately.
+
+```
+tools/recon/uart_sniff.py --scan --dwell 8
+```
+
+Expect 115200 or 9600.
+
+**3 — If silent, probe for input handling.** Only after establishing the baud, and
+only with the adapter's TX on pad 3 — pad 3 is an MCU *input*, so driving it is safe
+in a way that driving pad 2 would not be. Try, in order: bare newlines, `AT\r\n`,
+`?\r\n`, `help\r\n`, and a `55 AA` framed packet in case it shares framing with the
+module link.
+
+**4 — Correlate with the module link.** If both ports speak, capture them together.
+A command whose framing appears on both is strong evidence of a shared internal
+protocol, which would let findings from one transfer directly to the other.
+
+## Findings
+
+*Empty — populate as results land.*
+
+| Property | Value |
+|---|---|
+| Pad 4 rail voltage | |
+| Baud rate | |
+| Output at boot | |
+| Responds to input | |
+| Framing | |

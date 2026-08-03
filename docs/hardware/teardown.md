@@ -74,14 +74,10 @@ Two unpopulated headers are broken out on the board, both of obvious value:
   wire-to-board rather than an FPC/ZIF socket, the N32G435 has no DCMI/DVP
   peripheral, and its SRAM could not hold a frame.
 
-  **Worth probing.** A factory-test UART talks directly to the MCU that runs the
-  feeder, bypassing the Wi-Fi module. If it exposes a usable command set it opens a
-  route that avoids reflashing entirely — wire an ESP32 to this port, leave the
-  X-C13SG stock, and gain local control alongside a still-working app. Speculative
-  until characterised: such ports are sometimes write-only diagnostics.
-
-  Trace it to find the peripheral. USART1 is taken by the module, so expect USART2
-  (LQFP48 pins 12/13) or USART3 (pins 21/22).
+  **Traced: `GND / PB0 / PB1 / VDD`** — that is `UART4_TX` and `UART4_RX`, a
+  dedicated peripheral separate from the USART1 that serves the Wi-Fi module. Nothing
+  contends for the bus. This is the basis of Track C; see
+  `../protocol/factory-port.md`.
 
 Also present: `S1` tact switch (manual feed / pairing), `LD1`/`LD2` LEDs, and a
 `2303.B` FPC connector for the display.
