@@ -67,16 +67,45 @@ the pin number off the package, and look it up above.
 - Landing on a plain GPIO with no serial function tells us the link is bit-banged or
   that the pad carries status rather than data.
 
-## The 烧录口 header, explained
+## The 烧录口 header is SWD
 
-The datasheet states: *"The Bootloader is stored in the system memory and can program
-the flash memory through USART1 or USB interface."*
+Measured on the board, reading from the silkscreen marker downward:
 
-That makes the 4-pad `烧录口1` header almost certainly **BOOT0 (pin 44), USART1_TX
-(PA9, pin 30), USART1_RX (PA10, pin 31), and GND** — exactly four signals, exactly
-the factory-programming interface for this MCU. Worth confirming by continuity, and
-if correct it is a route to dumping the MCU firmware, which would document the
-protocol from the other side.
+| Pad | Signal | LQFP48 pin |
+|---|---|---|
+| 1 | VDD | — |
+| 2 | **PA14 = SWCLK** | 37 |
+| 3 | **PA13 = SWDIO** | 34 |
+| 4 | VSS | — |
 
-It also implies the module link is **not** on USART1, since that peripheral is spoken
-for. USART2 or USART3 is the likelier landing.
+PA13/PA14 are the SWD pins on any Cortex-M, so this is a standard 4-pin debug header,
+not the USART1 ROM-bootloader interface. (An earlier guess here was the bootloader,
+on the reasoning that the datasheet advertises USART1 programming. Production boards
+generally use SWD instead.)
+
+USART1 therefore is *not* accounted for by this header and remains a candidate for
+the module link, alongside USART2 and USART3.
+
+### What SWD gives us
+
+More than flash programming:
+
+- **Live debug.** Halt the core, read RAM, breakpoint on the USART peripheral and
+  observe what the firmware actually transmits — decoding the protocol from the
+  authoritative side rather than inferring it from captured traffic.
+- **Firmware dump**, if flash readout protection is disabled. Many Chinese consumer
+  products ship without it.
+
+Any CMSIS-DAP, ST-Link V2 or J-Link probe works, driven by OpenOCD or pyOCD. The
+N32G4 series is STM32-compatible enough that a generic `cortex_m` target usually
+attaches.
+
+### ⚠️ Never unlock the chip
+
+Reading over SWD is safe. **Changing readout protection is not** — on this MCU family
+that triggers a **mass erase**, destroying the stock feeder firmware. No copy exists
+anywhere, so the unit would be permanently bricked, not recoverable.
+
+If a tool reports the device as read-protected, stop. Do not accept its offer to
+unlock, mass-erase, or "fix" the connection. Live debugging may still be available
+even when flash reads are blocked.

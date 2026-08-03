@@ -118,9 +118,13 @@ Six signals are wired: RESET (3) plus GPIO12, GPIO1, GPIO3, GPIO4, GPIO5 (pins 9
 
 **Working hypothesis:** UART on pins 9 and 10, with 11/12/13 as control and status,
 approximately as the vendor names them. Two data lines means UART or I²C, and UART is
-the convention for this kind of link. **Unverified** — Dreame ships custom firmware,
-so the vendor's pin names carry no guarantee. All five need probing; see
-`../protocol/uart.md`.
+the convention for this kind of link. Dreame ships custom firmware, so the vendor's
+pin names carry no guarantee; all five need probing. See `../protocol/uart.md`.
+
+Supporting evidence: **pads 9 and 10 each sit behind a 100 Ω series resistor**, which
+is series termination — what a designer puts on a chip-to-chip digital link, and not
+what you would find on a slow status line. Note that those resistors defeat a
+continuity-buzzer trace; measure resistance instead.
 
 ### Two useful consequences
 

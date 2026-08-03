@@ -32,18 +32,34 @@ The vendor pin names come from ChipFresh's reference firmware. Dreame ships cust
 firmware and BL602 can mux any peripheral to any pin, so treat the "expected role"
 column as hypothesis, not fact.
 
+### Pads 9 and 10 carry 100 Ω series resistors
+
+Measured on the board. This is **series termination**, the standard treatment for a
+chip-to-chip digital link, and it corroborates 9/10 as the data lines rather than
+status.
+
+It also defeats naive tracing: a multimeter's continuity buzzer typically triggers
+below ~50 Ω, so 100 Ω reads as an open circuit. **Use resistance mode on the 200 Ω
+range instead** — the correct MCU pin reads ~100 Ω from the module pad, not zero. Or
+trace in two hops: module pad → near resistor pad (~0 Ω), far resistor pad → MCU pin
+(~0 Ω).
+
+The resistor pads are also the better place to solder a probe wire: larger and more
+robust than the module's castellations, carrying the same signal.
+
 ### Trace before you probe
 
-Cheaper and more definitive than any capture: buzz each soldered module pad through
+Cheaper and more definitive than any capture: trace each soldered module pad through
 to its N32G435 pin and look the pin number up in `../hardware/n32g435-pinout.md`.
 
-If pads 9 and 10 land on **pins 12+13** the link is USART2; **21+22** is USART3. The
-MCU pin that is a *TX* is the module's *RX*, which resolves the direction of each
-line before a probe is soldered. A landing on a plain GPIO with no serial alternate
-function would instead mean the link is bit-banged or that the pad carries status.
+If pads 9 and 10 land on **pins 12+13** the link is USART2; **21+22** is USART3;
+**30+31** is USART1. The MCU pin that is a *TX* is the module's *RX*, which resolves
+the direction of each line before a probe is soldered. A landing on a plain GPIO with
+no serial alternate function would instead mean the link is bit-banged or that the
+pad carries status.
 
-USART1 (pins 30/31) is probably not it — that peripheral is the MCU's ROM bootloader
-port and most likely occupies the `烧录口1` header.
+All three USARTs remain candidates — the `烧录口1` header turned out to be SWD, so
+USART1 is not spoken for after all.
 
 ### Instrument choice
 

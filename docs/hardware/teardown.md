@@ -55,12 +55,10 @@ later if we ever want to read its firmware, though that is explicitly out of sco
 Two unpopulated headers are broken out on the board, both of obvious value:
 
 - **烧录口1** — *"programming / flash port 1"*, a 4-pad header near board centre.
-  Since the module's UART0 and boot-select pads are unsoldered (see
-  `module-x-c13sg.md`), this serves the **N32G435**. The N32G435 ROM bootloader
-  programs over USART1, so the four pads are most likely **BOOT0, PA9 (USART1_TX),
-  PA10 (USART1_RX), GND** — see `n32g435-pinout.md`. Not a route to the Wi-Fi module,
-  but potentially a route to dumping the MCU firmware, which would document the
-  protocol from the other side.
+  **Measured: it is the N32G435's SWD debug port.** Reading from the silkscreen
+  marker downward: `VDD`, `PA14` (SWCLK), `PA13` (SWDIO), `VSS`. This gives live
+  debug access to the main MCU and possibly a firmware dump — see
+  `n32g435-pinout.md`, including the warning about never unlocking the chip.
 - **上位机1** — *"host computer 1"*, a 4-pin header at bottom centre. In Chinese
   embedded usage 上位机 means the host/PC side of a link, so this is most likely a
   factory-test or debug UART, plausibly on the N32G435 rather than the module.
