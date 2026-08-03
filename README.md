@@ -37,15 +37,21 @@ Those pads are unsoldered on this board — the host connection is on the bottom
 Full detail: [`docs/hardware/teardown.md`](docs/hardware/teardown.md) and
 [`docs/hardware/module-x-c13sg.md`](docs/hardware/module-x-c13sg.md).
 
-## Two routes
+## Routes under evaluation
 
 **Track A — no hardware modification.** If the stock firmware exposes a local
 protocol, an HA custom integration talks to the feeder over the LAN and every owner
 benefits without opening anything. Viability unconfirmed.
 
-**Track B — replace the module firmware.** Decode the module↔MCU UART, flash
+**Track B — replace the module firmware.** Decode the module↔MCU link, flash
 **OpenBeken** onto the TG7100C, drive the stock MCU directly. Requires opening the
 unit; entirely independent of the vendor thereafter.
+
+**Track C — piggyback on the factory-test port.** The board carries an unpopulated
+`上位机1` ("host computer") header — the production test and calibration UART, wired
+straight to the MCU. Wiring an ESP32 there would leave the Wi-Fi module completely
+stock: the app keeps working, local control runs alongside it, and nothing is
+reflashed. Contingent on that port exposing a usable command set.
 
 Note for anyone arriving with the usual assumption: **ESPHome cannot target this
 chip**, and neither can LibreTiny. BL602 support comes from OpenBeken.

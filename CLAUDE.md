@@ -74,16 +74,21 @@ autodiscovery.
 
 Do not propose an ESPHome config for this device.
 
-## Two candidate end-states
+## Candidate end-states
 
-Not competitors — a sequence. Track A has wider reach, Track B is unkillable.
+Not competitors — evaluate in order of decreasing reach.
 
 - **Track A — LAN client, no hardware modification.** If stock firmware exposes a
   local protocol (miIO on UDP 54321, or Tuya on TCP 6668), write an HA custom
   integration and every owner benefits with nothing opened. Unverified.
-- **Track B — reflash the module, keep the stock MCU.** Decode the UART0 protocol,
-  put OpenBeken on the TG7100C, drive the N32G435 directly. Requires opening each
-  unit; immune to vendor changes.
+- **Track B — reflash the module, keep the stock MCU.** Decode the USART1 link, put
+  OpenBeken on the TG7100C, drive the N32G435 directly. Requires opening each unit;
+  immune to vendor changes. Carries brick risk.
+- **Track C — piggyback on the `上位机1` factory-test port.** Leave the X-C13SG
+  entirely stock and wire an ESP32 to the unpopulated test header instead. The app
+  and cloud keep working, local control runs alongside, and nothing is reflashed so
+  there is no brick risk. Contingent on that port exposing a usable command set
+  rather than write-only diagnostics — uncharacterised. See `docs/hardware/teardown.md`.
 
 Rejected: replacing the N32G435 firmware. Enormous effort, no benefit over Track B.
 
