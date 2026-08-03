@@ -55,9 +55,11 @@ later if we ever want to read its firmware, though that is explicitly out of sco
 Two unpopulated headers are broken out on the board, both of obvious value:
 
 - **烧录口1** — *"programming / flash port 1"*, a 4-pad header near board centre.
-  Four pads is exactly the count for GND / TX / RX / BOOT. **If this is wired to the
-  X-C13SG's programming pins, the module can be flashed with no fine-pitch soldering
-  at all.** Buzz it out against module pins 2, 6, 7 and 8 before soldering anything.
+  Since the module's UART0 and boot-select pads are unsoldered (see
+  `module-x-c13sg.md`), this header almost certainly serves the **N32G435**, not the
+  module — factory programming for the main MCU, most likely SWD or the N32's UART
+  bootloader. Not a route to the Wi-Fi module, but worth buzzing out: it may permit
+  dumping the MCU firmware, which would document the protocol from the other side.
 - **上位机1** — *"host computer 1"*, a 4-pin header at bottom centre. In Chinese
   embedded usage 上位机 means the host/PC side of a link, so this is most likely a
   factory-test or debug UART, plausibly on the N32G435 rather than the module.
@@ -67,8 +69,10 @@ Also present: `S1` tact switch (manual feed / pairing), `LD1`/`LD2` LEDs, and a
 
 ## Open questions
 
-- [ ] Is `烧录口1` connected to the module or to the N32G435? (multimeter continuity)
+- [ ] Confirm `烧录口1` goes to the N32G435 and identify it as SWD or UART bootloader
+- [ ] Trace module pins 9–13 to their N32G435 pins — identifies which MCU peripheral
+      is on the other end, and so whether the link is UART, I²C or bit-banged
 - [ ] What is U1? Confirms whether the load cell is read by a dedicated ADC
-- [ ] Which module GPIOs beyond UART0 are actually routed to the MCU — pins 12
-      ("Ready") and 13 ("Link") are status outputs the MCU may be watching
-- [ ] Does the board have any provision for the module's factory-reset pin (11)?
+- [ ] What does `上位机1` connect to?
+- [ ] Confirm by continuity that module pads 2, 4–7 and 17–22 are genuinely
+      unrouted, not merely unsoldered with a trace present

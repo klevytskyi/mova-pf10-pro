@@ -82,13 +82,60 @@ including the antenna keepout; 1.27 mm pad pitch.
 | 21 | GPIO20 | IPU/O | SPI, PWM |
 | 22 | UART1_TX / GPIO17 | O | 3.3 V TTL UART1 debug output |
 
-Note the two separate UARTs. **UART0 (pins 6/7) is the application link to the
-N32G435** — the interesting one. **UART1 (pins 4/22) is a debug console**, which on
-BL602 SDK firmware typically emits a boot banner.
+The table above is the module vendor's reference design. **The PF10 Pro does not wire
+it that way** — see the next section before probing anything.
 
-Pins 12 and 13 are status outputs to the host MCU, so the N32G435 learns about Wi-Fi
-state over dedicated GPIOs rather than only over the serial link. Any replacement
-firmware must drive these too, or the feeder may believe it is permanently offline.
+## As actually wired in the PF10 Pro
+
+Determined by inspecting solder fillets under magnification in
+`photos/mainboard-top.jpeg`. Only these pads are soldered:
+
+```
+        connected            not connected
+GND   1 ●                    2  IO8    (boot select)
+RST   3 ●                    4  IO11   (UART1_RX)
+GND   8 ●                    5  IO14
+IO12  9 ●                    6  IO7    (UART0_RX)
+IO1  10 ●                    7  IO16   (UART0_TX)
+IO3  11 ●                    17 IO22
+IO4  12 ●                    18 IO0
+IO5  13 ●                    19 IO2
+GND  14 ●                    20 IO21
+VCC  15 ●                    21 IO20
+GND  16 ●                    22 IO17   (UART1_TX)
+GND  23 ●
+```
+
+Left edge: fillets on 1, 3, 8 only; pads 2, 4–7 sit over bare untinned board pads.
+Right edge: corners 16 and 23 only. Bottom edge: all seven of 9–15 soldered.
+
+**Neither UART0 nor UART1 reaches the host.** The link to the N32G435 is on the
+bottom-edge pins instead. This is unsurprising: BL602 has a fully flexible GPIO
+matrix, so any peripheral can be muxed to any pin, and the bottom edge faces the MCU
+and routes more cleanly than the left edge.
+
+Six signals are wired: RESET (3) plus GPIO12, GPIO1, GPIO3, GPIO4, GPIO5 (pins 9–13).
+
+**Working hypothesis:** UART on pins 9 and 10, with 11/12/13 as control and status,
+approximately as the vendor names them. Two data lines means UART or I²C, and UART is
+the convention for this kind of link. **Unverified** — Dreame ships custom firmware,
+so the vendor's pin names carry no guarantee. All five need probing; see
+`../protocol/uart.md`.
+
+### Two useful consequences
+
+**Probing is harder.** Five unknown lines, and a USB-UART adapter reads one at a
+time. A cheap 8-channel logic analyzer plus Sigrok/PulseView captures all five at
+once and recovers the baud rate automatically. Strongly recommended.
+
+**Flashing is easier.** Pins 2 (boot select), 6 and 7 (UART0) are electrically
+floating, so the ROM bootloader's pins can be wired directly with no contention from
+the board. The flash procedure below applies unchanged; just solder to the free
+castellations.
+
+Note also that pins 12 and 13 are status *outputs* to the MCU, so the N32G435 learns
+Wi-Fi state over dedicated GPIOs and not only over the data link. Any replacement
+firmware must drive these too, or the feeder may conclude it is permanently offline.
 
 ## Entering flash mode
 

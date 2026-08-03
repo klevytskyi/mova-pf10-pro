@@ -28,8 +28,11 @@ contribution in its own right.
 
 It is a **two-chip design**, which is what makes the project tractable: the N32G435
 owns all the feeder logic — motor, load cell, portion counting — while the X-C13SG
-only does networking. They talk over UART. Nothing about feeding has to be
-reimplemented; the serial link is the whole game.
+only does networking. They talk over a handful of GPIO lines. Nothing about feeding
+has to be reimplemented; that link is the whole game.
+
+Note for anyone probing: the link is **not** on the module's designated UART pins.
+Those pads are unsoldered on this board — the host connection is on the bottom edge.
 
 Full detail: [`docs/hardware/teardown.md`](docs/hardware/teardown.md) and
 [`docs/hardware/module-x-c13sg.md`](docs/hardware/module-x-c13sg.md).

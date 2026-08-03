@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Passively capture the X-C13SG <-> N32G435 UART0 link.
+"""Passively capture the X-C13SG <-> N32G435 serial link.
 
-Wire the adapter RX to module pin 7 (UART0_TX) to hear the module, or to pin 6
-(UART0_RX) to hear the MCU. Share ground on pin 8. See docs/protocol/uart.md.
+The link is NOT on the module's designated UART pins -- those are unsoldered on this
+board. Probe the bottom-edge pads instead: pin 9 (leftmost) and pin 10, with ground
+on pin 14. Try pin 9 first, then pin 10. See docs/protocol/uart.md for the full pad
+map and the reasoning.
 
 Leave the adapter's TX disconnected. Driving a line that the module or the MCU is
 also driving can damage one of them, and nothing here needs to transmit.
+
+Reading five unknown lines one at a time is slow and error-prone; an 8-channel logic
+analyzer with PulseView does the same job in one capture and recovers the baud rate
+for you.
 
     ./uart_sniff.py --scan                       # find the baud rate
     ./uart_sniff.py -b 115200 -o 001-boot.log    # capture at a known baud

@@ -39,10 +39,17 @@ see `docs/hardware/` for the full detail and provenance.
 
 The feeder is a **two-chip design**. The N32G435 runs all the feeder logic — motor,
 load cell, portion counting, buzzer, display. The X-C13SG module only does
-networking. They talk over **UART0**.
+networking. They talk over a serial link.
 
 The consequence: we never reimplement feeding logic. Everything the phone app can do
-crosses that serial link, so owning the link is enough to own the device.
+crosses that link, so owning the link is enough to own the device.
+
+**The link is not on the module's designated UART pins.** Solder inspection shows
+UART0 (pins 6/7) and UART1 (pins 4/22) are unconnected; the host link is on the
+bottom-edge pads, hypothesised as UART on pins 9/10 with 11/12/13 as status. BL602
+muxes any peripheral to any pin, and the vendor's pin names reflect ChipFresh's
+reference firmware, not Dreame's. Do not assume a pin's function from the datasheet
+name — see `docs/hardware/module-x-c13sg.md`.
 
 ### Toolchain consequence — read this before suggesting ESPHome
 

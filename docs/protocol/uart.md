@@ -8,18 +8,40 @@ findings.
 
 ## Where to probe
 
-From `../hardware/module-x-c13sg.md`. Module pin 1 is the top-left pad with the
-antenna oriented upward.
+**Not on the module's designated UART pins.** Solder inspection shows UART0 (pins
+6/7) and UART1 (pins 4/22) are both unconnected on this board. The host link is on
+the bottom-edge pads. See `../hardware/module-x-c13sg.md` for the evidence.
 
-| Signal | Module pin | Position | Direction |
+Module pin 1 is the top-left pad with the antenna oriented upward, so the bottom row
+reads **9 at the left through 15 at the right**. These pads are ~2.35 mm long and
+fully exposed — considerably easier to solder to than the side castellations.
+
+| Module pin | Bottom-row position | Vendor name | Expected role |
 |---|---|---|---|
-| UART0_TX | **7** | left edge, 7th from top | module → MCU |
-| UART0_RX | **6** | left edge, 6th from top | MCU → module |
-| GND | 8 | left edge, bottom | reference |
-| UART1_TX | 22 | right edge, 2nd from top | debug console out |
+| **9** | 1st from left | GPIO12 | data link — candidate TX or RX |
+| **10** | 2nd | GPIO1 | data link — candidate TX or RX |
+| 11 | 3rd | GPIO3 "Factory" | factory-reset input |
+| 12 | 4th | GPIO4 "Ready" | boot status out |
+| 13 | 5th | GPIO5 "Link" | Wi-Fi status out |
+| 14 | 6th | GND | reference |
+| 15 | 7th (rightmost) | +3.3V | supply — do not probe as signal |
 
-Check the on-board **烧录口1** header first — it may already break these out. See
-`../hardware/teardown.md`.
+Pin 3 (RESET, left edge) is also wired; the MCU can reset the module.
+
+The vendor pin names come from ChipFresh's reference firmware. Dreame ships custom
+firmware and BL602 can mux any peripheral to any pin, so treat the "expected role"
+column as hypothesis, not fact.
+
+### Instrument choice
+
+A USB-UART adapter reads one line at a time, which makes characterising five unknown
+signals slow and makes it easy to mistake a status line for a dead data line. An
+8-channel logic analyzer with Sigrok/PulseView captures all five simultaneously and
+its UART decoder recovers the baud rate automatically. Worth the ~$10.
+
+With only a UART adapter: try pin 9 first, then pin 10, scanning bauds at each. The
+line that yields clean framing is the module's transmit; the other is most likely
+receive.
 
 ## Method
 
@@ -33,9 +55,13 @@ both at once.
 2. **Find the baud rate.** Try **115200 first, then 9600** — between them they cover
    most MCU-to-module links. Wrong baud yields consistent garbage rather than
    plausible frames. Other candidates: 57600, 38400, 19200, 921600.
-3. **Capture the debug console (pin 22)** early. A BL602 SDK boot banner often names
-   the SDK version and sometimes the application layer, which can identify the
-   protocol before any frame analysis.
+3. **Try the debug console on pin 22 anyway.** UART1_TX is not routed on this board,
+   but an unrouted pin says nothing about whether the firmware still drives it — and
+   BL602 SDK builds commonly emit a boot banner on UART1 regardless. Solder a wire to
+   the free castellation (right edge, 2nd from top) and listen at 2000000 and 115200.
+   A banner naming the SDK version, or better the application layer, can identify the
+   protocol before any frame analysis. Being unrouted makes this *easier* to tap, not
+   harder — nothing else drives the line.
 4. **Capture with stimulus.** Idle traffic is mostly heartbeat. The useful captures
    pair a log with a known action, one action at a time:
    - power-on / boot
