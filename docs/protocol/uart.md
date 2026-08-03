@@ -32,6 +32,19 @@ The vendor pin names come from ChipFresh's reference firmware. Dreame ships cust
 firmware and BL602 can mux any peripheral to any pin, so treat the "expected role"
 column as hypothesis, not fact.
 
+### Trace before you probe
+
+Cheaper and more definitive than any capture: buzz each soldered module pad through
+to its N32G435 pin and look the pin number up in `../hardware/n32g435-pinout.md`.
+
+If pads 9 and 10 land on **pins 12+13** the link is USART2; **21+22** is USART3. The
+MCU pin that is a *TX* is the module's *RX*, which resolves the direction of each
+line before a probe is soldered. A landing on a plain GPIO with no serial alternate
+function would instead mean the link is bit-banged or that the pad carries status.
+
+USART1 (pins 30/31) is probably not it — that peripheral is the MCU's ROM bootloader
+port and most likely occupies the `烧录口1` header.
+
 ### Instrument choice
 
 A USB-UART adapter reads one line at a time, which makes characterising five unknown
