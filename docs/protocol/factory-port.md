@@ -9,13 +9,17 @@ the least invasive route to local control of the whole project.
 ## Pinout
 
 Traced with a multimeter; MCU functions from `../hardware/n32g435-pinout.md`.
+Numbered along the header in the order traced, GND at one end and VDD at the other.
 
 | Pad | Signal | MCU pin | Direction |
 |---|---|---|---|
-| 1 | GND | — | — |
+| 1 | GND | — | Reference for all measurements |
 | 2 | **PB0 = `UART4_TX`** | LQFP48 pin 18 | MCU → host. **Listen here.** |
 | 3 | **PB1 = `UART4_RX`** | LQFP48 pin 19 | host → MCU. Drive here to send commands. |
 | 4 | VDD | — | Rail unmeasured — see the warning below |
+
+Elsewhere in these docs "module pad *n*" always refers to the X-C13SG's 23 pads;
+pads named here without that qualifier are this header's four.
 
 `上位机` (*shàngwèijī*) is standard Chinese industrial usage for the PC side of a
 PC↔device link; the counterpart `下位机` is the embedded MCU. This is the production
