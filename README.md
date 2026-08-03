@@ -1,0 +1,91 @@
+# MOVA PF10 Pro — local Home Assistant integration
+
+Reverse engineering the **MOVA PF10 Pro** automatic pet feeder for **native LAN
+control in Home Assistant**, with no cloud dependency.
+
+> **Status: reverse engineering.** No working integration yet. The hardware is
+> documented, the module datasheet is recovered and the protocol work is starting.
+> Watch or contribute — see [Current state](#current-state).
+
+## Why
+
+The PF10 Pro ships as cloud-only, through the MOVAhome app. That means feeding your
+pet depends on a vendor's servers staying up and staying friendly. This project aims
+to make the feeder answer to your own network instead.
+
+## The device
+
+The PF10 Pro is internally a **Dreame AFF155** — MOVA is a Dreame sub-brand. There is
+essentially nothing public about this board, so the documentation here is a
+contribution in its own right.
+
+| | |
+|---|---|
+| Main MCU | Nations **N32G435** (ARM Cortex-M4F) |
+| Wi-Fi/BLE | **X-C13SG** module — SoC is a **TG7100C**, a BL602 clone |
+| Display driver | Holtek HT16D13H |
+| Board | `HT16D13H_宠物喂食器Dreame版(AFF155)_PWR_V22A 20240928` |
+
+It is a **two-chip design**, which is what makes the project tractable: the N32G435
+owns all the feeder logic — motor, load cell, portion counting — while the X-C13SG
+only does networking. They talk over UART. Nothing about feeding has to be
+reimplemented; the serial link is the whole game.
+
+Full detail: [`docs/hardware/teardown.md`](docs/hardware/teardown.md) and
+[`docs/hardware/module-x-c13sg.md`](docs/hardware/module-x-c13sg.md).
+
+## Two routes
+
+**Track A — no hardware modification.** If the stock firmware exposes a local
+protocol, an HA custom integration talks to the feeder over the LAN and every owner
+benefits without opening anything. Viability unconfirmed.
+
+**Track B — replace the module firmware.** Decode the module↔MCU UART, flash
+**OpenBeken** onto the TG7100C, drive the stock MCU directly. Requires opening the
+unit; entirely independent of the vendor thereafter.
+
+Note for anyone arriving with the usual assumption: **ESPHome cannot target this
+chip**, and neither can LibreTiny. BL602 support comes from OpenBeken.
+
+Track C — replacing the N32G435 firmware — is rejected as enormous effort for no
+gain over Track B.
+
+## Current state
+
+- [x] Teardown, component identification
+- [x] Module identified, datasheet recovered from the FCC filing, full pinout
+- [x] SoC identified as BL602-class; firmware path settled on OpenBeken
+- [ ] Network recon on a stock unit — is there a local protocol? (Track A)
+- [ ] UART0 capture and protocol decode (Track B)
+- [ ] Flash backup of the stock module image
+- [ ] Integration
+
+## Repository layout
+
+```
+docs/hardware/   Teardown notes, module pinout, photos, datasheet
+docs/protocol/   Network recon and UART findings; captures/ holds raw logs
+tools/recon/     Probe scripts
+custom_components/mova_pf10_pro/   Track A — HA integration (placeholder)
+openbeken/       Track B — OpenBeken config and driver (placeholder)
+```
+
+## Contributing
+
+Findings are as welcome as code — a capture from a different firmware revision, a
+corrected pin, a photo of a board variant. If you own a PF10 Pro and are willing to
+run the recon scripts in `tools/recon/`, that alone is useful.
+
+**Scrub your captures before opening a PR.** Wi-Fi credentials, cloud tokens and
+account identifiers travel over these links.
+
+## Disclaimer
+
+Opening the feeder voids your warranty, and writing to the module's flash can brick
+it. Back up the original image before writing anything — it is the only route back to
+stock and no public copy exists. This is independent work, not affiliated with or
+endorsed by MOVA or Dreame.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

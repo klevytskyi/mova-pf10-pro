@@ -1,0 +1,17 @@
+# Flash images — back these up, but never commit them.
+# They contain the device's provisioned Wi-Fi credentials and cloud keys.
+*.bin
+*.dump
+flash-backup/
+
+# Raw packet captures. Redact and convert to text under docs/protocol/captures/
+# before committing anything derived from them.
+*.pcap
+*.pcapng
+
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+.DS_Store
