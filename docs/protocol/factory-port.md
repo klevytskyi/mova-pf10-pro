@@ -16,7 +16,7 @@ Numbered along the header in the order traced, GND at one end and VDD at the oth
 | 1 | GND | — | Reference for all measurements |
 | 2 | **PB0 = `UART4_TX`** | LQFP48 pin 18 | MCU → host. **Listen here.** |
 | 3 | **PB1 = `UART4_RX`** | LQFP48 pin 19 | host → MCU. Drive here to send commands. |
-| 4 | VDD | — | Rail unmeasured — see the warning below |
+| 4 | VDD | — | **Measured 3.3 V**, a live output rail |
 
 Elsewhere in these docs "module pad *n*" always refers to the X-C13SG's 23 pads;
 pads named here without that qualifier are this header's four.
@@ -55,16 +55,27 @@ order of luck:
 
 ## Method
 
-**1 — Measure pad 4 first.** Probe against pad 1 with the board powered, before
-connecting anything. It is labelled VDD but the rail and its direction are unverified.
+### ⚠️ 3.3 V logic — not 5 V tolerant
 
-> ⚠️ **Do not power an ESP32 from pad 4**, even at 3.3 V. An ESP32 draws ~300 mA
-> peaks on transmit; this rail is sized for a test jig's logic, and browning out the
-> MCU mid-dispense is a bad failure mode. Power any future ESP32 from the DC input.
+The VDD pad measures **3.3 V**, and the datasheet's I/O footnote reads
+*"TTa: 3.3V Standard IO."* PB0 and PB1 are plain 3.3 V pins with **no 5 V
+tolerance**.
 
-**2 — Listen through boot.** Tap pad 2, ground on pad 1, adapter TX disconnected.
-Factory ports frequently emit a banner or self-test output unprompted, which settles
-outcome 3 immediately.
+- **Set the USB-UART adapter to 3.3 V before it touches the board.** Many
+  CH340/CP2102/FTDI boards ship jumpered to 5 V. Driving 5 V into `UART4_RX` risks
+  killing the MCU — and with it the feeder firmware, which cannot be replaced.
+- **Leave the adapter's TX disconnected while listening.** An idle 5 V TX line
+  resting on PB1 is exactly the failure case.
+- **Do not power an ESP32 from the VDD pad.** An ESP32 draws ~300 mA peaks on
+  transmit; this rail is sized for a test jig's logic, and browning out the MCU
+  mid-dispense is a bad failure mode. Power any future ESP32 from the DC input.
+
+That the rail is live confirms the port is powered. It says nothing about whether
+firmware has UART4 enabled — only listening answers that.
+
+**1 — Listen through boot.** Tap pad 2, ground on pad 1, adapter TX disconnected and
+set to 3.3 V. Factory ports frequently emit a banner or self-test output unprompted,
+which settles outcome 3 immediately.
 
 ```
 tools/recon/uart_sniff.py --scan --dwell 8
@@ -72,24 +83,23 @@ tools/recon/uart_sniff.py --scan --dwell 8
 
 Expect 115200 or 9600.
 
-**3 — If silent, probe for input handling.** Only after establishing the baud, and
+**2 — If silent, probe for input handling.** Only after establishing the baud, and
 only with the adapter's TX on pad 3 — pad 3 is an MCU *input*, so driving it is safe
 in a way that driving pad 2 would not be. Try, in order: bare newlines, `AT\r\n`,
 `?\r\n`, `help\r\n`, and a `55 AA` framed packet in case it shares framing with the
 module link.
 
-**4 — Correlate with the module link.** If both ports speak, capture them together.
+**3 — Correlate with the module link.** If both ports speak, capture them together.
 A command whose framing appears on both is strong evidence of a shared internal
 protocol, which would let findings from one transfer directly to the other.
 
 ## Findings
 
-*Empty — populate as results land.*
-
 | Property | Value |
 |---|---|
-| Pad 4 rail voltage | |
-| Baud rate | |
-| Output at boot | |
-| Responds to input | |
-| Framing | |
+| VDD pad rail | **3.3 V**, live output |
+| Logic level | **3.3 V, not 5 V tolerant** (datasheet: *"TTa: 3.3V Standard IO"*) |
+| Baud rate | *pending* |
+| Output at boot | *pending* |
+| Responds to input | *pending* |
+| Framing | *pending* |

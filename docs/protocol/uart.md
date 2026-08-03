@@ -99,9 +99,14 @@ Both UART lines are 3.3 V TTL. A 3.3 V USB-UART adapter can read one direction a
 time; capture each separately and correlate by timestamp, or use two adapters to get
 both at once.
 
-1. **Passive tap only.** Connect adapter RX to the module pin and share ground. Do
-   not connect adapter TX while sniffing — driving a line that the module or MCU is
-   also driving risks damaging one of them.
+1. **Passive tap only, and 3.3 V logic.** Connect adapter RX to the module pin and
+   share ground. Do not connect adapter TX while sniffing — driving a line that the
+   module or MCU is also driving risks damaging one of them.
+
+   Both ends of this link are 3.3 V: the module datasheet specifies 3.3 V TTL, and
+   the N32G435's I/O footnote reads *"TTa: 3.3V Standard IO"* — **not 5 V tolerant**.
+   Many CH340/CP2102/FTDI boards ship jumpered to 5 V. Set yours to 3.3 V before it
+   touches the board; the MCU firmware cannot be replaced if you kill it.
 2. **Find the baud rate**, scanning on **pin 10**. The telemetry side is the chattier
    of the two, so there is more traffic for the scanner to lock onto. Try **115200
    first, then 9600** — the two rates the peripheral candidates imply. Wrong baud
