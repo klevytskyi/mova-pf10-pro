@@ -2,9 +2,16 @@
 """Passively capture the X-C13SG <-> N32G435 serial link.
 
 The link is NOT on the module's designated UART pins -- those are unsoldered on this
-board. Probe the bottom-edge pads instead: pin 9 (leftmost) and pin 10, with ground
-on pin 14. Try pin 9 first, then pin 10. See docs/protocol/uart.md for the full pad
-map and the reasoning.
+board. It is USART1 remapped to the MCU's PB6/PB7, reaching the module on its
+bottom-edge pads 9 and 10, each behind a 100R series resistor. Ground on pad 14.
+
+    pad 9  (-> MCU PB7, USART1_RX)   module -> MCU   commands
+    pad 10 (<- MCU PB6, USART1_TX)   MCU -> module   telemetry
+
+Scan for the baud rate on pad 10: the telemetry side is chattier, so there is more
+traffic to lock onto. Then capture on pad 9 with stimulus, where one app action
+should produce one command. Solder to the resistor pads rather than the module
+castellations -- same signal, much easier target. See docs/protocol/uart.md.
 
 Leave the adapter's TX disconnected. Driving a line that the module or the MCU is
 also driving can damage one of them, and nothing here needs to transmit.

@@ -16,11 +16,27 @@ Module pin 1 is the top-left pad with the antenna oriented upward, so the bottom
 reads **9 at the left through 15 at the right**. These pads are ~2.35 mm long and
 fully exposed — considerably easier to solder to than the side castellations.
 
-| Module pin | Bottom-row position | Vendor name | Expected role |
+### Confirmed by continuity tracing
+
+| Module pin | Vendor name | MCU pin | MCU function | Direction | Carries |
+|---|---|---|---|---|---|
+| **9** | GPIO12 | **PB7** (LQFP48 pin 43) | `USART1_RX` | module → MCU | **commands** |
+| **10** | GPIO1 | **PB6** (LQFP48 pin 42) | `USART1_TX` | MCU → module | **telemetry** |
+
+Both data lines land on the same peripheral's TX/RX pair, so the link is **USART1 on
+the PB6/PB7 remap** rather than the default PA9/PA10. Because the MCU's TX must face
+the module's RX, this also fixes the direction of each line:
+
+- **Pin 9 carries commands** — app/cloud asking the feeder to dispense, schedule, etc.
+- **Pin 10 carries telemetry** — bowl weight, food level, status and errors.
+
+Both pads sit behind 100 Ω series resistors (see below).
+
+Still unprobed, all on the bottom row:
+
+| Module pin | Position | Vendor name | Expected role |
 |---|---|---|---|
-| **9** | 1st from left | GPIO12 | data link — candidate TX or RX |
-| **10** | 2nd | GPIO1 | data link — candidate TX or RX |
-| 11 | 3rd | GPIO3 "Factory" | factory-reset input |
+| 11 | 3rd from left | GPIO3 "Factory" | factory-reset input |
 | 12 | 4th | GPIO4 "Ready" | boot status out |
 | 13 | 5th | GPIO5 "Link" | Wi-Fi status out |
 | 14 | 6th | GND | reference |
@@ -31,6 +47,19 @@ Pin 3 (RESET, left edge) is also wired; the MCU can reset the module.
 The vendor pin names come from ChipFresh's reference firmware. Dreame ships custom
 firmware and BL602 can mux any peripheral to any pin, so treat the "expected role"
 column as hypothesis, not fact.
+
+### Which peripheral, and so which baud
+
+PB6/PB7 host three possibilities. Ranked:
+
+1. **USART1 (remap)** — most likely. Expect **115200**.
+2. **LPUART** — also on these pins, and the datasheet notes LPUART *"supports wakeup
+   MCU in STOP2 mode."* For a feeder with battery backup, letting the module wake a
+   sleeping MCU is a plausible design. Expect **9600**.
+3. **I²C1** — effectively ruled out. The 100 Ω series resistors are push-pull series
+   termination; I²C is open-drain and wants pull-ups to rail instead.
+
+Both plausible rates are already first in `uart_sniff.py`'s scan order.
 
 ### Pads 9 and 10 carry 100 Ω series resistors
 
@@ -47,19 +76,11 @@ trace in two hops: module pad → near resistor pad (~0 Ω), far resistor pad �
 The resistor pads are also the better place to solder a probe wire: larger and more
 robust than the module's castellations, carrying the same signal.
 
-### Trace before you probe
+### Remaining pads to trace
 
-Cheaper and more definitive than any capture: trace each soldered module pad through
-to its N32G435 pin and look the pin number up in `../hardware/n32g435-pinout.md`.
-
-If pads 9 and 10 land on **pins 12+13** the link is USART2; **21+22** is USART3;
-**30+31** is USART1. The MCU pin that is a *TX* is the module's *RX*, which resolves
-the direction of each line before a probe is soldered. A landing on a plain GPIO with
-no serial alternate function would instead mean the link is bit-banged or that the
-pad carries status.
-
-All three USARTs remain candidates — the `烧录口1` header turned out to be SWD, so
-USART1 is not spoken for after all.
+Pads 9 and 10 are done. Pads 11, 12 and 13 are still unidentified; tracing them to
+MCU pins would confirm whether they are the status lines the vendor names suggest, or
+something Dreame repurposed. Look pin numbers up in `../hardware/n32g435-pinout.md`.
 
 ### Instrument choice
 
@@ -81,9 +102,11 @@ both at once.
 1. **Passive tap only.** Connect adapter RX to the module pin and share ground. Do
    not connect adapter TX while sniffing — driving a line that the module or MCU is
    also driving risks damaging one of them.
-2. **Find the baud rate.** Try **115200 first, then 9600** — between them they cover
-   most MCU-to-module links. Wrong baud yields consistent garbage rather than
-   plausible frames. Other candidates: 57600, 38400, 19200, 921600.
+2. **Find the baud rate**, scanning on **pin 10**. The telemetry side is the chattier
+   of the two, so there is more traffic for the scanner to lock onto. Try **115200
+   first, then 9600** — the two rates the peripheral candidates imply. Wrong baud
+   yields consistent-looking garbage rather than obvious noise. Others: 57600, 38400,
+   19200, 921600.
 3. **Try the debug console on pin 22 anyway.** UART1_TX is not routed on this board,
    but an unrouted pin says nothing about whether the firmware still drives it — and
    BL602 SDK builds commonly emit a boot banner on UART1 regardless. Solder a wire to
@@ -91,8 +114,10 @@ both at once.
    A banner naming the SDK version, or better the application layer, can identify the
    protocol before any frame analysis. Being unrouted makes this *easier* to tap, not
    harder — nothing else drives the line.
-4. **Capture with stimulus.** Idle traffic is mostly heartbeat. The useful captures
-   pair a log with a known action, one action at a time:
+4. **Capture with stimulus, on pin 9.** The command side is where cause and effect
+   are cleanest: trigger one action in the app and exactly one command should appear.
+   Idle traffic is mostly heartbeat. Pair each log with a known action, one at a
+   time:
    - power-on / boot
    - Wi-Fi connect and disconnect (pull the router)
    - manual feed via the `S1` button

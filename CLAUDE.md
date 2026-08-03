@@ -44,12 +44,26 @@ networking. They talk over a serial link.
 The consequence: we never reimplement feeding logic. Everything the phone app can do
 crosses that link, so owning the link is enough to own the device.
 
-**The link is not on the module's designated UART pins.** Solder inspection shows
-UART0 (pins 6/7) and UART1 (pins 4/22) are unconnected; the host link is on the
-bottom-edge pads, hypothesised as UART on pins 9/10 with 11/12/13 as status. BL602
-muxes any peripheral to any pin, and the vendor's pin names reflect ChipFresh's
-reference firmware, not Dreame's. Do not assume a pin's function from the datasheet
-name — see `docs/hardware/module-x-c13sg.md`.
+**The link is not on the module's designated UART pins.** UART0 (pins 6/7) and UART1
+(pins 4/22) are unsoldered. Traced and confirmed:
+
+| Module pin | MCU pin | Direction | Carries |
+|---|---|---|---|
+| 9 (GPIO12) | PB7 = `USART1_RX` | module → MCU | commands |
+| 10 (GPIO1) | PB6 = `USART1_TX` | MCU → module | telemetry |
+
+So it is **USART1 on the PB6/PB7 remap**, with 100 Ω series resistors on both lines.
+Baud unknown; 115200 (USART1) and 9600 (if LPUART, also on these pins) are the
+candidates.
+
+More generally: BL602 muxes any peripheral to any pin, and the module datasheet's pin
+names reflect ChipFresh's reference firmware, not Dreame's. Never assume a pin's
+function from the datasheet name on this board — pads 11/12/13 are still unverified.
+See `docs/hardware/module-x-c13sg.md`.
+
+The `烧录口1` header is the N32G435's **SWD port** (VDD / PA14 / PA13 / VSS). Reading
+over it is safe; **changing readout protection mass-erases the stock firmware**, of
+which no copy exists. Never unlock the chip.
 
 ### Toolchain consequence — read this before suggesting ESPHome
 

@@ -116,15 +116,24 @@ and routes more cleanly than the left edge.
 
 Six signals are wired: RESET (3) plus GPIO12, GPIO1, GPIO3, GPIO4, GPIO5 (pins 9–13).
 
-**Working hypothesis:** UART on pins 9 and 10, with 11/12/13 as control and status,
-approximately as the vendor names them. Two data lines means UART or I²C, and UART is
-the convention for this kind of link. Dreame ships custom firmware, so the vendor's
-pin names carry no guarantee; all five need probing. See `../protocol/uart.md`.
+**Confirmed by tracing:** pads 9 and 10 are the data link, each behind a 100 Ω series
+resistor.
 
-Supporting evidence: **pads 9 and 10 each sit behind a 100 Ω series resistor**, which
-is series termination — what a designer puts on a chip-to-chip digital link, and not
-what you would find on a slow status line. Note that those resistors defeat a
-continuity-buzzer trace; measure resistance instead.
+| Module pin | MCU pin | MCU function | Direction |
+|---|---|---|---|
+| 9 (GPIO12) | PB7, LQFP48 pin 43 | `USART1_RX` | module → MCU, **commands** |
+| 10 (GPIO1) | PB6, LQFP48 pin 42 | `USART1_TX` | MCU → module, **telemetry** |
+
+Both land on one peripheral's TX/RX pair, so the link is **USART1 on the PB6/PB7
+remap**. The MCU's TX facing the module's RX fixes the direction of each line.
+
+Pads 11, 12 and 13 remain untraced — presumed status per the vendor names, but Dreame
+ships custom firmware and BL602 muxes any peripheral to any pin, so that is a
+hypothesis rather than a fact.
+
+Note the 100 Ω resistors defeat a continuity-buzzer trace, since buzzers trigger below
+~50 Ω. Measure resistance instead; the resistor pads are also easier probe points than
+the module castellations. See `../protocol/uart.md`.
 
 ### Two useful consequences
 

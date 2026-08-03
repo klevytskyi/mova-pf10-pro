@@ -58,8 +58,10 @@ gain over Track B.
 - [x] Teardown, component identification
 - [x] Module identified, datasheet recovered from the FCC filing, full pinout
 - [x] SoC identified as BL602-class; firmware path settled on OpenBeken
+- [x] Host link traced — USART1 on the MCU's PB6/PB7 remap, direction of both lines
+      known, SWD port located
 - [ ] Network recon on a stock unit — is there a local protocol? (Track A)
-- [ ] UART0 capture and protocol decode (Track B)
+- [ ] Serial capture and protocol decode (Track B)
 - [ ] Flash backup of the stock module image
 - [ ] Integration
 
