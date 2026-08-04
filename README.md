@@ -85,7 +85,8 @@ reimplementing motor control, portion counting and weighing, for no gain over Tr
       `mova.feeder.q2401`
 - [x] Dispense command decoded: `down action 3 1 1 <portions>`
 - [ ] Finish the property map (schedules, light, child lock, remaining siid 3 piids)
-- [ ] Flash backup of the stock module image
+- [ ] Flash backup of the stock module image — over **UART0**, see
+      [flashing.md](docs/hardware/flashing.md)
 - [ ] Integration
 
 ## Repository layout

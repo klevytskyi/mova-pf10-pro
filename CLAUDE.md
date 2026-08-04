@@ -65,6 +65,11 @@ The `烧录口1` header is the N32G435's **SWD port** (VDD / PA14 / PA13 / VSS).
 over it is safe; **changing readout protection mass-erases the stock firmware**, of
 which no copy exists. Never unlock the chip.
 
+**Do not conflate the two programming paths.** SWD reaches the *MCU* and is optional.
+The *module* is a BL602-class part programmed over its ROM bootloader on **UART0**
+(pads 2/6/7, all unconnected and therefore contention-free) — that is the path Track B
+needs. See `docs/hardware/flashing.md`.
+
 ### Toolchain consequence — read this before suggesting ESPHome
 
 The module is BL602-family. **ESPHome cannot target it**, and neither can LibreTiny
