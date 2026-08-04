@@ -90,8 +90,14 @@ def scan(port: str, dwell: float) -> None:
     print("consistent-looking garbage, not obvious noise.")
 
 
-def capture(port: str, baud: float, out: str | None) -> None:
-    """Hexdump the line with timestamps and idle-gap separation."""
+def capture(port: str, baud: float, out: str | None, duration: float | None,
+            note: str | None, gap: float) -> None:
+    """Hexdump the line with timestamps and idle-gap framing, then summarise.
+
+    Runs until `duration` elapses, or until Ctrl-C when duration is None. The
+    bounded form exists so captures can be driven from a script rather than
+    needing an interactive interrupt.
+    """
     sink = open(out, "w") if out else None
 
     def emit(line: str) -> None:
@@ -101,7 +107,10 @@ def capture(port: str, baud: float, out: str | None) -> None:
             sink.flush()
 
     emit(f"# {port} @ {baud} baud, started {time.strftime('%Y-%m-%d %H:%M:%S')}")
-    emit("# blank line = >50ms idle, i.e. probable frame boundary")
+    if note:
+        emit(f"# note: {note}")
+    emit(f"# blank line = >{gap*1000:.0f}ms idle, i.e. probable frame boundary")
+    emit("# columns: [elapsed] length  hex / ascii")
 
     try:
         ser = serial.Serial(port, baud, timeout=0.05)
@@ -109,37 +118,65 @@ def capture(port: str, baud: float, out: str | None) -> None:
         sys.exit(f"cannot open {port}: {exc}")
 
     frame = bytearray()
+    frames: list[tuple[float, bytes]] = []
     last_rx = time.monotonic()
     start = time.monotonic()
 
     def flush_frame() -> None:
         if not frame:
             return
-        hexs = " ".join(f"{b:02x}" for b in frame)
-        text = "".join(chr(b) if 0x20 <= b < 0x7F else "." for b in frame)
-        emit(f"[{time.monotonic() - start:9.3f}] {len(frame):3d}  {hexs}")
+        blob = bytes(frame)
+        elapsed = time.monotonic() - start
+        frames.append((elapsed, blob))
+        hexs = " ".join(f"{b:02x}" for b in blob)
+        text = "".join(chr(b) if 0x20 <= b < 0x7F else "." for b in blob)
+        emit(f"[{elapsed:9.3f}] {len(blob):3d}  {hexs}")
         emit(f"{'':12} {'':3}  {text}")
         emit("")
         frame.clear()
 
+    deadline = start + duration if duration else None
     try:
-        while True:
+        while deadline is None or time.monotonic() < deadline:
             chunk = ser.read(1024)
             now = time.monotonic()
             if chunk:
-                if frame and now - last_rx > 0.05:
+                if frame and now - last_rx > gap:
                     flush_frame()
                 frame.extend(chunk)
                 last_rx = now
-            elif frame and now - last_rx > 0.05:
+            elif frame and now - last_rx > gap:
                 flush_frame()
     except KeyboardInterrupt:
-        flush_frame()
-        emit("# stopped")
+        pass
     finally:
+        flush_frame()
         ser.close()
-        if sink:
-            sink.close()
+
+    # Summary: heartbeats dominate by volume and are the least interesting part
+    # of a capture, so collapse identical frames and show what varies.
+    emit(f"# stopped after {time.monotonic() - start:.1f}s")
+    emit(f"# {len(frames)} frames, {len(set(f for _, f in frames))} distinct")
+    if frames:
+        counts: dict[bytes, int] = {}
+        for _, blob in frames:
+            counts[blob] = counts.get(blob, 0) + 1
+        emit("# most repeated:")
+        for blob, n in sorted(counts.items(), key=lambda kv: -kv[1])[:8]:
+            emit(f"#   x{n:<5} {len(blob):3d}B  {blob[:32].hex()}")
+        lengths: dict[int, int] = {}
+        for _, blob in frames:
+            lengths[len(blob)] = lengths.get(len(blob), 0) + 1
+        emit("# frame lengths: "
+             + ", ".join(f"{ln}B x{n}" for ln, n in sorted(lengths.items())))
+        heads: dict[bytes, int] = {}
+        for _, blob in frames:
+            heads[blob[:2]] = heads.get(blob[:2], 0) + 1
+        emit("# leading 2 bytes: "
+             + ", ".join(f"{h.hex()} x{n}"
+                         for h, n in sorted(heads.items(), key=lambda kv: -kv[1])[:6]))
+    if sink:
+        sink.close()
 
 
 def main() -> None:
@@ -150,6 +187,12 @@ def main() -> None:
     ap.add_argument("-o", "--out", help="also write the capture to this file")
     ap.add_argument("--scan", action="store_true", help="try common baud rates")
     ap.add_argument("--dwell", type=float, default=5.0, help="seconds per rate")
+    ap.add_argument("-d", "--duration", type=float,
+                    help="stop after N seconds (default: run until Ctrl-C)")
+    ap.add_argument("-n", "--note",
+                    help="one-line description of the stimulus, recorded in the file")
+    ap.add_argument("--gap", type=float, default=0.05,
+                    help="idle seconds treated as a frame boundary (default 0.05)")
     args = ap.parse_args()
 
     port = args.port
@@ -165,7 +208,7 @@ def main() -> None:
     if args.scan:
         scan(port, args.dwell)
     else:
-        capture(port, args.baud, args.out)
+        capture(port, args.baud, args.out, args.duration, args.note, args.gap)
 
 
 if __name__ == "__main__":
