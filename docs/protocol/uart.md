@@ -3,8 +3,9 @@
 The serial link between the Wi-Fi module and the main MCU. Every action the MOVAhome
 app can perform crosses this link, so decoding it is the core of the project.
 
-**Status: not yet captured.** This document holds the method and will hold the
-findings.
+**Status: captured and identified.** 115200 8N1 ASCII, and the link speaks the
+**Xiaomi MIoT serial protocol** — see [`miot-serial.md`](miot-serial.md). This
+document covers the physical tap and capture method; the protocol itself lives there.
 
 ## Where to probe
 
@@ -20,15 +21,17 @@ fully exposed — considerably easier to solder to than the side castellations.
 
 | Module pin | Vendor name | MCU pin | MCU function | Direction | Carries |
 |---|---|---|---|---|---|
-| **9** | GPIO12 | **PB7** (LQFP48 pin 43) | `USART1_RX` | module → MCU | **commands** |
-| **10** | GPIO1 | **PB6** (LQFP48 pin 42) | `USART1_TX` | MCU → module | **telemetry** |
+| **9** | GPIO12 | **PB7** (LQFP48 pin 43) | `USART1_RX` | module → MCU | the module's **answers** |
+| **10** | GPIO1 | **PB6** (LQFP48 pin 42) | `USART1_TX` | MCU → module | the MCU's **polls** |
 
 Both data lines land on the same peripheral's TX/RX pair, so the link is **USART1 on
 the PB6/PB7 remap** rather than the default PA9/PA10. Because the MCU's TX must face
 the module's RX, this also fixes the direction of each line:
 
-- **Pin 9 carries commands** — app/cloud asking the feeder to dispense, schedule, etc.
-- **Pin 10 carries telemetry** — bowl weight, food level, status and errors.
+Note the direction semantics are the opposite of the intuitive guess: **the MCU is
+the master.** It polls on pin 10 (`get_down`) and the module answers on pin 9
+(`down none`, or a queued cloud command). Cloud instructions therefore arrive as
+*replies* to the MCU's own polling, not as pushes.
 
 Both pads sit behind 100 Ω series resistors (see below).
 
@@ -48,18 +51,10 @@ The vendor pin names come from ChipFresh's reference firmware. Dreame ships cust
 firmware and BL602 can mux any peripheral to any pin, so treat the "expected role"
 column as hypothesis, not fact.
 
-### Which peripheral, and so which baud
+### Confirmed: USART1 at 115200
 
-PB6/PB7 host three possibilities. Ranked:
-
-1. **USART1 (remap)** — most likely. Expect **115200**.
-2. **LPUART** — also on these pins, and the datasheet notes LPUART *"supports wakeup
-   MCU in STOP2 mode."* For a feeder with battery backup, letting the module wake a
-   sleeping MCU is a plausible design. Expect **9600**.
-3. **I²C1** — effectively ruled out. The 100 Ω series resistors are push-pull series
-   termination; I²C is open-drain and wants pull-ups to rail instead.
-
-Both plausible rates are already first in `uart_sniff.py`'s scan order.
+Of the three candidates on PB6/PB7 — USART1 remap, LPUART, I²C1 — capture confirms
+**USART1 at 115200 8N1**.
 
 ### Pads 9 and 10 carry 100 Ω series resistors
 
@@ -136,20 +131,15 @@ both at once.
 
 ## What to look for
 
-The topology — Wi-Fi module speaking serial to a host MCU — is the same one Tuya
-uses, and OpenBeken ships a **TuyaMCU driver**. Check for Tuya framing first, since
-matching it would save substantial work:
+The protocol is identified; see [`miot-serial.md`](miot-serial.md) for the command
+set. When reading captures:
 
-> Tuya serial: header `0x55 0xAA`, then version, command, 2-byte big-endian length,
-> payload, then a checksum that is the 8-bit sum of all preceding bytes.
-
-If the framing is bespoke Dreame, expect the usual construction anyway: a magic
-header, a length field, a sequence number, a command/type byte, payload, and a
-checksum or CRC. Establish those six things and the rest follows.
-
-Take care to distinguish **heartbeat/keepalive** frames (fixed period, unchanging
-payload) from **event** frames. Heartbeats dominate a capture by volume and are the
-least interesting part of it.
+- **Ignore the poll loop.** `get_down` / `down none` repeats every ~200 ms and
+  accounts for nearly all traffic by volume. Anything else is the interesting part.
+- **`down` lines carry cloud intent** — `set_properties`, `action`, `get_properties`.
+- **`properties_changed` and `event_occured`** are the MCU pushing state outward;
+  those are what an integration would surface as HA entities.
+- **`result` lines** decode as `siid piid code value` quadruples.
 
 ## Findings
 
