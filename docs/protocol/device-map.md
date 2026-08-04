@@ -322,12 +322,18 @@ Worth recording so they are not re-investigated:
 
 ## Still to map
 
-- **Day bitmask** in schedule byte 0 — not probeable from the app; test by writing
-  it directly once we control the link
-- `3/1` and `3/3`
-- `4/2`, `4/3`, `4/4` — seen exactly once, during the motor-stall capture, and not
-  reproduced by a normal feed. Needs another sighting before any interpretation
-- Child lock, if this model exposes it at all
-- **`4/2`** — the one property whose behaviour actively contradicts every reading tried
-- Whether a per-day schedule mask is **honoured** when it fires, not merely stored
-- `2/2` bit meanings beyond `4` (low food) and `8` (seen after a stalled feed)
+Everything an integration needs is confirmed. These are the remainder, none blocking:
+
+- **`2/3`, `3/3`, `4/4`** — exist and return code 0, but always empty. Purpose unknown.
+- **`4/2`** — the one property that contradicts every reading tried. Read 2 after two
+  feeds, then 40 after a third, matching neither portions nor grams; 66 before a
+  power cycle. Resets at boot.
+- **`2/2` bit meanings** beyond `4` (low food) and `8` (seen after a stalled feed).
+  It holds transient state and clears on reboot.
+- **Whether a per-day schedule mask is honoured when it fires**, not merely stored.
+  Needs a scheduled feed to come around with a restrictive mask set.
+- **Child lock**, if this model exposes it at all — declared in the stub spec, never
+  seen on the wire.
+
+Resolved since this list was first written: the day bitmask (accepted by firmware),
+`3/1` (battery percent), `4/3` (feed counter since boot).
