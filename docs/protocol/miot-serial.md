@@ -70,6 +70,7 @@ the AFF155.
 | `time` / `time posix` | Query current time |
 | `version` | Query module firmware version |
 | `reboot`, `restore`, `factory`, `echo on\|off` | Control |
+| `check_update` | Observed on this device, not in Xiaomi's reference. The MCU asking whether a firmware update is available; presumably expects an OTA answer. Replacement firmware should answer it rather than leave it unacknowledged |
 
 ### module → MCU, as answers to `get_down`
 
