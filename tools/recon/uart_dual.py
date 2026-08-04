@@ -38,7 +38,7 @@ except ImportError:
 MOD, MCU = "MOD", "MCU"   # MOD = module->MCU (pad 9), MCU = MCU->module (pad 10)
 
 
-def reader(port, baud, label, gap, stop, sink, lock, start):
+def reader(port, baud, label, gap, stop, sink, lock, start, live):
     """Assemble frames on idle gaps and stamp them against the shared clock."""
     try:
         ser = serial.Serial(port, baud, timeout=0.02)
@@ -61,8 +61,17 @@ def reader(port, baud, label, gap, stop, sink, lock, start):
     def flush():
         nonlocal frame_start
         if frame:
+            blob = bytes(frame)
+            ts = frame_start - start
             with lock:
-                sink.append((frame_start - start, label, bytes(frame), None))
+                sink.append((ts, label, blob, None))
+                if live:
+                    # Echo as it arrives so whoever is working the app can see
+                    # their action land. ASCII, since the protocol is text.
+                    txt = "".join(chr(b) if 0x20 <= b < 0x7F else "."
+                                  for b in blob)
+                    print(f"[{ts:8.3f}] {label} {len(blob):3d}  {txt}",
+                          flush=True)
             frame.clear()
             frame_start = None
 
@@ -95,6 +104,8 @@ def main():
     ap.add_argument("-o", "--out", help="write the log here as well as stdout")
     ap.add_argument("--gap", type=float, default=0.05,
                     help="idle seconds treated as a frame boundary")
+    ap.add_argument("-q", "--quiet", action="store_true",
+                    help="suppress the live echo; only print the summary")
     args = ap.parse_args()
 
     sink, lock, stop = [], threading.Lock(), threading.Event()
@@ -173,7 +184,7 @@ def main():
                                  sorted(heads.items(), key=lambda kv: -kv[1])[:6]))
 
     text = "\n".join(lines)
-    print(text)
+    print("\n".join(l for l in lines if l.startswith("#")))
     if args.out:
         with open(args.out, "w") as fh:
             fh.write(text + "\n")
