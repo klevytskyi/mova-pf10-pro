@@ -79,7 +79,7 @@ the AFF155.
 | `down get_properties <siid> <piid> ...` | Read properties → `result <siid> <piid> <code> [value] ...` |
 | `down set_properties <siid> <piid> <value> ...` | Write properties → `result <siid> <piid> <code> ...` |
 | `down action <siid> <aiid> <piid> <value> ...` | Invoke an action → `result <siid> <aiid> <code> <piid> <value> ...` |
-| `down MIIO_net_change <status>` | Network state changed: `offline`, `local`, `cloud`, `updating`, `uap`, `unprov` |
+| `down DMIO_net_change <status>` | Network state changed (Xiaomi calls this `MIIO_net_change`; Dreame rebranded the prefix): `offline`, `local`, `cloud`, `updating`, `uap`, `unprov` |
 | `down update_fw` | Firmware update request → `result "ready"` or `result "busy"` |
 
 ### Status codes
@@ -190,7 +190,9 @@ while the feeder was reporting a **low-food error**:
 | Protocol | Xiaomi MIoT serial |
 | Transport | 115200 8N1, ASCII, `\r`-terminated |
 | Poll interval | ~200 ms |
-| Model string | *pending — needs a boot capture* |
-| MIoT spec URN | *pending* |
+| Model string | `mova.feeder.q2401` (spec registry: `dreame.feeder.q2401`) |
+| MIoT spec URN | `…:pet-feeder:0000A06C:dreame-q2401:1` — **stub, incomplete** |
+| Module firmware | product id 10526, version 1.6.10_1031 |
+| Services seen in traffic | siid 2, 3, 4, 8 |
 | Known-good siid/piid | (2,1) (2,2) (3,1) (3,5) (4,1) |
 | Known-absent siid/piid | (2,4) (3,7) → −4003 |
