@@ -115,22 +115,73 @@ feeding, so replacement firmware must keep asserting a plausible network state.
 This is a much smaller job than an unknown binary protocol, and it is mostly
 mechanical once the spec is known.
 
-## Next: recover the model string
+## Identity, from the boot handshake
 
-The MCU reports `model <model>` during startup handshake. With it we can fetch the
-device's full MIoT spec:
+| Property | Value |
+|---|---|
+| Model reported by the module | **`mova.feeder.q2401`** |
+| Module firmware | `product id 10526, version 1.6.10_1031` |
+| MIoT spec model | **`dreame.feeder.q2401`** |
+| Spec URN | `urn:miot-spec-v2:device:pet-feeder:0000A06C:dreame-q2401:1` |
+
+The registry contains **no `mova.*` models at all** — MOVA is purely a rebrand and
+everything lives under Dreame, consistent with the AFF155 board marking.
+
+Boot sequence observed, module → MCU:
 
 ```
-https://miot-spec.org/miot-spec-v2/instance?type=urn:miot-spec-v2:device:pet-feeder:...
+ok                                    (answers to MCU setup commands)
+mova.feeder.q2401                     (answer to `model`)
+["product id":10526,"version":1.6.10_1031]   (answer to `version`)
+down DMIO_net_change offline
+down DMIO_net_change local
+down DMIO_net_change cloud
+down action 8 2
+1785843874 10800                      (answer to `time posix`: epoch + UTC+3 offset)
 ```
 
-That yields every siid/piid/aiid with names — food level, portions dispensed, bowl
-weight, error states, the dispense action — turning the numbers above into a complete
-map of the device.
+Note **`DMIO_net_change`**, not Xiaomi's `MIIO_net_change`. Dreame forked the
+protocol and rebranded the prefix; everything else observed matches the Xiaomi
+reference exactly.
 
-**Capture across a power cycle to get it.** Comparable devices for reference:
-`mmgg.feeder.petfeeder`, `mmgg.feeder.fi1`, `xiaomi.feeder.iv2001`. Expect something
-like `dreame.feeder.*`.
+### The published spec is a stub
+
+`dreame.feeder.q2401` has status `debug` and is 1358 bytes: it declares siid 1, 3, 5,
+6 and defines almost no properties. Live traffic uses siid **2, 3, 4, 8**. It was
+registered and never completed, so it does **not** hand us the property map.
+
+Semantics therefore have to come from traffic — but MIoT *service types* are
+standardised, so complete specs from other vendors give strong priors.
+
+### Reference: the standard `pet-feeder` service
+
+From `mmgg.feeder.spec` and `skyrc.feeder.vfed`, both released and complete:
+
+| | Meaning |
+|---|---|
+| `siid 2 / piid 1` | **Device Fault**. skyrc: `0=Normal, 1=Lack, 2=Exhaustion, 3=Blocking` |
+| `siid 2 / piid 5` | Feeding Measure — portion count |
+| `siid 2 / action 1` | **Pet Food Out** — the dispense action |
+
+`mmgg` additionally shows the shape a fuller feeder takes: `outfood-num`,
+`foodstatus`, `outletstatus`, `doorstatus`, a feed-plan service with
+`feedlistadd`/`feedlistedit`/`feedlistdel`, and `keylock`. Dreame's numbering will
+differ beyond the standard service, but the standard `pet-feeder` service at siid 2
+should hold.
+
+## Working hypotheses
+
+Observed `result 2 1 0 4  2 2 0 4  2 4 -4003 0  3 1 0 0  4 1 0 0  3 5 0 5  3 7 -4003 0`
+while the feeder was reporting a **low-food error**:
+
+| siid/piid | Value | Hypothesis | Test |
+|---|---|---|---|
+| 2/1 | 4 | **Device Fault**, 4 = hopper empty | Refill; expect it to change |
+| 2/2 | 4 | unknown | |
+| 3/1 | 0 | Indicator Light switch (stub spec calls siid 3 Indicator Light) | Toggle the LED in the app |
+| 3/5 | 5 | unknown | |
+| 4/1 | 0 | unknown | |
+| 8/a2 | — | seen as `down action 8 2` at boot | |
 
 ## Findings
 
