@@ -67,10 +67,10 @@ Track B is the way in.
 
 ## Findings
 
-Scanned 2026-08-04. Two units: `192.168.30.35` (torn down, still on the network and
-functional) and `192.168.30.34` (untouched, meal loaded).
+Scanned 2026-08-04. Two units: `<feeder-b-ip>` (torn down, still on the network and
+functional) and `<feeder-a-ip>` (untouched, meal loaded).
 
-| Property | 192.168.30.35 | 192.168.30.34 |
+| Property | <feeder-b-ip> | <feeder-a-ip> |
 |---|---|---|
 | ICMP echo | responds | no response |
 | Open TCP ports | **0 of 65535** | **0 of 65535** |
@@ -95,7 +95,7 @@ what the router does.
 
 ### Caveats, stated honestly
 
-- The scan ran **cross-subnet**, from `192.168.10.130` to `192.168.30.0/24`. Routing
+- The scan ran **cross-subnet**, from `<scanning-host-ip>` to `<feeder-subnet>`. Routing
   works: ICMP to `.35` succeeded, so inbound packets do reach that host and its
   zero-open-ports result is trustworthy.
 - `.34` never answered ICMP, so its result is weaker — it may have been asleep or
