@@ -178,20 +178,53 @@ class MiotModule:
         self.pump(2.0)
 
 
-def parse_result(line):
-    """`result s p code [value] ...` -> [(siid, piid, code, value)]."""
+def parse_result(line, expected=None):
+    """`result <siid> <piid> <code> [value] ...` -> [(siid, piid, code, value)].
+
+    The value field is **optional**, and its absence is positionally
+    indistinguishable from the start of the next tuple. Real example:
+
+        query   get_properties 4 1  4 2  5 1  5 2
+        result             4 1 0 0  4 2 0 0  5 1 0  5 2 0
+                           └ 4 ──┘  └ 4 ──┘  └ 3 ┘  └ 3 ┘
+
+    So parse guided by the (siid, piid) pairs we asked for, backtracking when a
+    reading fails to consume the line exactly. Without `expected`, fall back to
+    assuming every tuple carries a value.
+    """
     if not line or not line.startswith("result"):
         return []
     t = line.split()[1:]
-    out = []
-    i = 0
-    while i + 3 <= len(t):        # need at least siid, piid, code
+
+    if expected:
+        def rec(i, n):
+            if n == len(expected):
+                return [] if i == len(t) else None
+            if i + 3 > len(t):
+                return None
+            try:
+                siid, piid, code = int(t[i]), int(t[i + 1]), int(t[i + 2])
+            except ValueError:
+                return None
+            if (siid, piid) != tuple(expected[n]):
+                return None
+            if i + 3 < len(t):                       # try consuming a value
+                rest = rec(i + 4, n + 1)
+                if rest is not None:
+                    return [(siid, piid, code, t[i + 3])] + rest
+            rest = rec(i + 3, n + 1)                 # try without one
+            if rest is not None:
+                return [(siid, piid, code, None)] + rest
+            return None
+        return rec(0, 0) or []
+
+    out, i = [], 0
+    while i + 3 <= len(t):
         try:
             siid, piid, code = int(t[i]), int(t[i + 1]), int(t[i + 2])
         except ValueError:
             break
-        val = t[i + 3] if i + 3 < len(t) else None
-        out.append((siid, piid, code, val))
+        out.append((siid, piid, code, t[i + 3] if i + 3 < len(t) else None))
         i += 4
     return out
 
@@ -207,7 +240,7 @@ def cmd_enumerate(m, max_siid, max_piid, batch):
         chunk = pairs[i:i + batch]
         args = " ".join(f"{s} {p}" for s, p in chunk)
         res = m.request(f"down get_properties {args}", wait=3.0)
-        for siid, piid, code, val in parse_result(res):
+        for siid, piid, code, val in parse_result(res, expected=chunk):
             if code == 0:
                 found.append((siid, piid, val))
                 print(f"   siid {siid:>2} piid {piid:>2}  = {val}")
@@ -261,9 +294,10 @@ def main():
         if len(args.get) % 2:
             sys.exit("--get needs pairs: siid piid [siid piid ...]")
         args_s = " ".join(str(x) for x in args.get)
+        pairs = list(zip(args.get[0::2], args.get[1::2]))
         res = m.request(f"down get_properties {args_s}")
         print(f"\n{res}")
-        for s, p, c, v in parse_result(res):
+        for s, p, c, v in parse_result(res, expected=pairs):
             note = "" if c == 0 else f"  <-- error {c}"
             print(f"   siid {s} piid {p} = {v}{note}")
 

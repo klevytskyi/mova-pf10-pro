@@ -1,5 +1,17 @@
 # Device map — `mova.feeder.q2401`
 
+> **Validated end to end on hardware.** `tools/miot_module_sim.py` impersonated the
+> module and commanded a real dispense from a laptop, with nothing flashed:
+>
+> ```
+> → down action 3 1 1 1
+> ← result 3 1 0 1 1
+> ← properties_changed 2 1 2          status → feeding
+> ← properties_changed 2 1 1          status → normal
+> ← event_occured 5 1 1 2 2 1 3 …     trigger 2 (remote), 1 portion
+> ← properties_changed 5 2 1
+> ```
+
 What each siid/piid actually means, derived from captured traffic. The published MIoT
 spec for this model is a stub (see [`miot-serial.md`](miot-serial.md)), so everything
 here comes from controlled experiments rather than documentation.
@@ -139,6 +151,55 @@ Portion count confirmed across dispense captures: requesting 1 and 3 produced 1 
 not fit a simple UTC-vs-local offset of 10800 s. Either the MCU keeps its own clock
 independently, or these events carry a recorded rather than live time. Worth
 resolving before an integration trusts them.
+
+## Complete property enumeration
+
+Swept siid 1–9 × piid 1–12 with the simulator, recording which return code `0`
+versus `-4003`. **19 properties exist; siid 7, 8 and 9 have none.**
+
+| siid/piid | Value at rest | Meaning |
+|---|---|---|
+| 1/4 | `"0.0.1031"` | **MCU firmware version** (Device Information service) |
+| 1/5 | *(empty)* | Serial number, unset |
+| **2/1** | `1` | **Status**: 1 normal, 2 feeding, 4 hopper empty |
+| 2/2 | `0` | Fault code |
+| 2/3 | *(empty)* | unknown |
+| 3/1 | `0` | unknown |
+| **3/2** | `1` | **Indicator light**, writable |
+| 3/3 | `1` | unknown — a flag of some kind |
+| **3/4** | `50` | **Portion size in 0.1 g** |
+| **3/5** | `5` | **Portion size in grams** |
+| **3/6** | `""` | **Schedule list** |
+| **4/1** | `0` | **Bowl weight, grams** |
+| 4/2 | `0` | Since-boot counter — read 66 before a power cycle, 0 after |
+| 4/3 | `0` | Since-boot counter — read 3 before, 0 after |
+| 4/4 | *(empty)* | unknown |
+| 5/1, **5/2**, 5/3 | *(empty)* | Feed records; **5/2 = portions in last dispense** |
+| 6/1 | *(empty)* | Weighing service |
+
+Two notes from the sweep:
+
+- **`4/2` and `4/3` reset to 0 on power cycle**, so they count since boot rather than
+  per day. The app's daily totals must be computed cloud-side from the feed event log,
+  which confirms the earlier retraction.
+- **siid 8 has no properties but does have action 2** (time sync). A service can be
+  action-only, so an empty property sweep does not mean an empty service.
+
+### A parsing trap
+
+The `result` grammar has an **optional** value field, and its absence is positionally
+indistinguishable from the start of the next tuple:
+
+```
+query   get_properties 4 1  4 2  5 1  5 2
+result             4 1 0 0  4 2 0 0  5 1 0  5 2 0
+                   └ 4 ──┘  └ 4 ──┘  └ 3 ┘  └ 3 ┘
+```
+
+Parsing positionally silently desynchronises and produces nonsense such as
+`siid 4 piid -4003`. Parse **guided by the pairs that were requested**, backtracking
+when a reading fails to consume the line exactly. Any implementation — including the
+OpenBeken driver — has to handle this.
 
 ## Services
 

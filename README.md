@@ -85,7 +85,8 @@ reimplementing motor control, portion counting and weighing, for no gain over Tr
       `mova.feeder.q2401`
 - [x] Dispense command decoded: `down action 3 1 1 <portions>`
 - [x] Module simulator written — drive the MCU from Python, no firmware needed
-- [ ] Run the simulator on hardware: prove a dispense, enumerate the property space
+- [x] **Simulator validated on hardware** — commanded a real dispense from a laptop,
+      and enumerated all 19 properties, with nothing flashed
 - [ ] Write `drv_miotMCU` for OpenBeken (novel — no MIoT driver exists upstream)
 - [x] **Flash backup of the stock module image** — 2 MB read over UART0, two
       independent dumps byte-identical. Procedure in
