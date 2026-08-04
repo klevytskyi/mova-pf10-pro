@@ -1,0 +1,919 @@
+# 2026-08-04 12:05:23  115200 baud  45s
+# note: app dispense 3 portions
+# MOD = module pad 9,  module -> MCU  (answers)  (/dev/cu.usbserial-ADAPTER_B)
+# MCU = module pad 10, MCU -> module  (polls)    (/dev/cu.usbserial-ADAPTER_A)
+# columns: [elapsed] DIR length  hex / ascii
+
+[   0.201] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   0.243] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   0.405] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   0.434] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   0.627] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   0.658] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   0.826] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   0.854] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   1.015] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   1.070] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   1.208] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   1.265] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   1.420] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   1.497] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   1.615] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   1.661] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   1.827] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   1.877] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   2.015] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   2.070] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   2.227] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   2.279] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   2.417] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   2.455] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   2.630] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   2.678] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   2.819] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   2.870] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   3.031] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   3.057] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   3.225] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   3.250] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   3.441] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   3.461] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   3.629] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   3.652] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   3.844] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   3.893] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   4.039] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   4.086] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   4.232] MCU  26  67 65 74 5f 64 6f 77 6e 0d 72 65 73 75 6c 74 20 33 20 31 20 30 20 31 20 33 0d
+                    get_down.result 3 1 0 1 3.
+[   4.278] MOD  23  64 6f 77 6e 20 61 63 74 69 6f 6e 20 33 20 31 20 31 20 33 0d 6f 6b 0d
+                    down action 3 1 1 3.ok.
+[   4.448] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   4.464] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   4.646] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   4.691] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   4.857] MCU  25  70 72 6f 70 65 72 74 69 65 73 5f 63 68 61 6e 67 65 64 20 32 20 31 20 32 0d
+                    properties_changed 2 1 2.
+[   4.869] MOD   3  6f 6b 0d
+                    ok.
+[   5.040] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   5.089] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   5.259] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   5.280] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   5.453] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   5.474] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   5.646] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   5.684] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   5.843] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   5.874] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   6.062] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   6.093] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   6.251] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   6.283] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   6.465] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   6.493] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   6.664] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   6.713] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   6.859] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   6.902] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   7.067] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   7.118] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   7.262] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   7.314] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   7.476] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   7.503] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   7.669] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   7.695] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   7.859] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   7.910] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   8.081] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   8.102] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   8.270] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   8.319] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   8.464] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   8.518] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   8.684] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   8.715] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   8.878] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   8.912] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   9.068] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   9.122] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   9.280] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   9.299] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   9.487] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   9.522] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   9.710] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   9.715] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[   9.911] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[   9.960] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  10.097] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  10.147] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  10.320] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  10.364] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  10.502] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  10.555] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  10.695] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  10.757] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  10.906] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  10.951] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  11.103] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  11.152] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  11.310] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  11.362] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  11.504] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  11.551] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  11.723] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  11.750] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  11.916] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  11.937] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  12.108] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  12.156] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  12.318] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  12.338] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  12.508] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  12.551] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  12.726] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  12.769] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  12.938] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  12.964] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  13.123] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  13.149] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  13.313] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  13.357] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  13.525] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  13.569] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  13.735] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  13.757] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  13.921] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  13.968] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  14.140] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  14.157] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  14.331] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  14.365] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  14.524] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  14.580] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  14.741] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  14.770] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  14.936] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  14.960] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  15.126] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  15.165] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  15.347] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  15.356] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  15.535] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  15.589] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  15.754] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  15.778] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  15.943] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  15.986] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  16.135] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  16.172] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  16.349] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  16.399] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  16.547] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  16.593] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  16.759] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  16.780] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  16.949] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  16.986] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  17.142] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  17.199] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  17.361] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  17.387] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  17.555] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  17.579] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  17.766] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  17.790] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  17.956] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  17.979] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  18.147] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  18.196] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  18.364] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  18.389] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  18.550] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  18.603] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  18.762] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  18.795] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  18.955] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  19.017] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  19.175] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  19.217] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  19.360] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  19.406] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  19.575] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  19.596] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  19.774] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  19.815] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  19.961] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  20.008] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  20.175] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  20.203] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  20.364] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  20.417] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  20.586] MCU  25  70 72 6f 70 65 72 74 69 65 73 5f 63 68 61 6e 67 65 64 20 32 20 31 20 31 0d
+                    properties_changed 2 1 1.
+[  20.608] MOD   3  6f 6b 0d
+                    ok.
+[  20.776] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  20.838] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  20.971] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  21.009] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  21.181] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  21.230] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  21.375] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  21.402] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  21.587] MCU  26  70 72 6f 70 65 72 74 69 65 73 5f 63 68 61 6e 67 65 64 20 34 20 31 20 33 30 0d
+                    properties_changed 4 1 30.
+[  21.614] MOD   3  6f 6b 0d
+                    ok.
+[  21.778] MCU  39  65 76 65 6e 74 5f 6f 63 63 75 72 65 64 20 35 20 31 20 31 20 32 20 32 20 33 20 33 20 31 37 38 35 38 33 34 32 38 36 0d
+                    event_occured 5 1 1 2 2 3 3 1785834286.
+[  21.825] MOD   3  6f 6b 0d
+                    ok.
+[  21.992] MCU  25  70 72 6f 70 65 72 74 69 65 73 5f 63 68 61 6e 67 65 64 20 35 20 32 20 33 0d
+                    properties_changed 5 2 3.
+[  22.043] MOD   3  6f 6b 0d
+                    ok.
+[  22.181] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  22.238] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  22.388] MCU  26  67 65 74 5f 64 6f 77 6e 0d 72 65 73 75 6c 74 20 33 20 31 20 30 20 31 20 33 0d
+                    get_down.result 3 1 0 1 3.
+[  22.425] MOD  23  64 6f 77 6e 20 61 63 74 69 6f 6e 20 33 20 31 20 31 20 33 0d 6f 6b 0d
+                    down action 3 1 1 3.ok.
+[  22.597] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  22.638] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  22.811] MCU  25  70 72 6f 70 65 72 74 69 65 73 5f 63 68 61 6e 67 65 64 20 32 20 31 20 32 0d
+                    properties_changed 2 1 2.
+[  22.829] MOD   3  6f 6b 0d
+                    ok.
+[  23.005] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  23.053] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  23.202] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  23.226] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  23.393] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  23.443] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  23.607] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  23.631] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  23.796] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  23.842] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  24.009] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  24.034] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  24.203] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  24.252] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  24.400] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  24.439] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  24.621] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  24.633] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  24.811] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  24.846] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  25.005] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  25.057] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  25.217] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  25.268] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  25.407] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  25.461] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  25.626] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  25.669] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  25.818] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  25.863] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  26.034] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  26.061] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  26.219] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  26.270] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  26.428] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  26.458] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  26.621] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  26.649] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  26.841] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  26.862] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  27.030] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  27.054] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  27.219] MCU   4  6e 65 74 0d
+                    net.
+[  27.271] MOD   6  63 6c 6f 75 64 0d
+                    cloud.
+[  27.435] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  27.464] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  27.629] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  27.673] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  27.844] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  27.866] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  28.039] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  28.062] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  28.226] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  28.295] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  28.449] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  28.480] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  28.635] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  28.699] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  28.830] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  28.872] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  29.048] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  29.089] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  29.236] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  29.280] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  29.454] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  29.497] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  29.646] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  29.688] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  29.860] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  29.880] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  30.050] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  30.071] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  30.246] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  30.280] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  30.448] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  30.494] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  30.644] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  30.694] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  30.869] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  30.892] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  31.067] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  31.088] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  31.262] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  31.311] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  31.454] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  31.506] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  31.669] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  31.701] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  31.863] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  31.912] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  32.052] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  32.107] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  32.254] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  32.295] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  32.471] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  32.487] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  32.668] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  32.698] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  32.858] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  32.890] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  33.067] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  33.100] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  33.261] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  33.294] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  33.488] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  33.505] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  33.685] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  33.702] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  33.875] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  33.913] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  34.066] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  34.109] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  34.276] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  34.297] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  34.492] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  34.529] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  34.680] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  34.726] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  34.879] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  34.924] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  35.075] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  35.116] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  35.286] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  35.331] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  35.475] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  35.526] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  35.698] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  35.718] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  35.889] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  35.909] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  36.086] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  36.124] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  36.290] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  36.319] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  36.488] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  36.537] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  36.701] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  36.727] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  36.894] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  36.917] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  37.086] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  37.125] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  37.309] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  37.339] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  37.506] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  37.559] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  37.701] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  37.738] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  37.892] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  37.966] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  38.119] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  38.140] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  38.305] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  38.356] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  38.503] MCU  25  70 72 6f 70 65 72 74 69 65 73 5f 63 68 61 6e 67 65 64 20 32 20 31 20 31 0d
+                    properties_changed 2 1 1.
+[  38.555] MOD   3  6f 6b 0d
+                    ok.
+[  38.717] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  38.747] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  38.908] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  38.959] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  39.102] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  39.150] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  39.322] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  39.373] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  39.514] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  39.560] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  39.707] MCU  26  70 72 6f 70 65 72 74 69 65 73 5f 63 68 61 6e 67 65 64 20 34 20 31 20 34 36 0d
+                    properties_changed 4 1 46.
+[  39.755] MOD   3  6f 6b 0d
+                    ok.
+[  39.934] MCU  39  65 76 65 6e 74 5f 6f 63 63 75 72 65 64 20 35 20 31 20 31 20 32 20 32 20 33 20 33 20 31 37 38 35 38 33 34 32 38 36 0d
+                    event_occured 5 1 1 2 2 3 3 1785834286.
+[  39.976] MOD   3  6f 6b 0d
+                    ok.
+[  40.123] MCU  25  70 72 6f 70 65 72 74 69 65 73 5f 63 68 61 6e 67 65 64 20 35 20 32 20 33 0d
+                    properties_changed 5 2 3.
+[  40.171] MOD   3  6f 6b 0d
+                    ok.
+[  40.338] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  40.367] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  40.534] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  40.557] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  40.721] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  40.775] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  40.937] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  40.964] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  41.130] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  41.176] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  41.322] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  41.367] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  41.529] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  41.562] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  41.746] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  41.747] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  41.945] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  41.960] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  42.145] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  42.205] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  42.332] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  42.374] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  42.549] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  42.624] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  42.771] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  42.817] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  42.965] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  43.003] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  43.159] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  43.229] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  43.354] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  43.399] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  43.573] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  43.614] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  43.763] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  43.806] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  43.980] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  44.017] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  44.181] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  44.213] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  44.364] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  44.404] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  44.563] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  44.617] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  44.775] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  44.822] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+[  44.965] MCU   9  67 65 74 5f 64 6f 77 6e 0d
+                    get_down.
+[  45.016] MOD  10  64 6f 77 6e 20 6e 6f 6e 65 0d
+                    down none.
+
+# === MCU: 223 frames, 9 distinct
+#   x210    9B  'get_down\r'
+#   x2     26B  'get_down\rresult 3 1 0 1 3\r'
+#   x2     25B  'properties_changed 2 1 2\r'
+#   x2     25B  'properties_changed 2 1 1\r'
+#   x2     39B  'event_occured 5 1 1 2 2 3 3 1785834286\r'
+#   x2     25B  'properties_changed 5 2 3\r'
+#   x1     26B  'properties_changed 4 1 30\r'
+#   x1      4B  'net\r'
+#   x1     26B  'properties_changed 4 1 46\r'
+#   lengths: 4B x1, 9B x210, 25B x6, 26B x4, 39B x2
+#   leading 2B: 6765 x212, 7072 x8, 6576 x2, 6e65 x1
+
+# === MOD: 223 frames, 4 distinct
+#   x210   10B  'down none\r'
+#   x10     3B  'ok\r'
+#   x2     23B  'down action 3 1 1 3\rok\r'
+#   x1      6B  'cloud\r'
+#   lengths: 3B x10, 6B x1, 10B x210, 23B x2
+#   leading 2B: 646f x212, 6f6b x10, 636c x1
