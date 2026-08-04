@@ -80,14 +80,16 @@ reimplementing motor control, portion counting and weighing, for no gain over Tr
       known, SWD port located
 - [x] Factory-test port investigated and **ruled out** — UART4 not initialised
 - [x] Network recon on both units — **no Wi-Fi local protocol**; Track A ruled out
-- [ ] BLE scan — the last no-hardware-mod possibility
+- [x] BLE investigated via the flash image — **provisioning only** (`blelink_*`
+      state machine, no GATT control service). Track A-BLE closed
 - [x] Serial capture — link identified as **Xiaomi MIoT serial**, model
       `mova.feeder.q2401`
 - [x] Dispense command decoded: `down action 3 1 1 <portions>`
 - [x] Module simulator written — drive the MCU from Python, no firmware needed
 - [x] **Simulator validated on hardware** — commanded a real dispense from a laptop,
       and enumerated all 19 properties, with nothing flashed
-- [ ] Write `drv_miotMCU` for OpenBeken (novel — no MIoT driver exists upstream)
+- [~] `drv_miotMCU` for OpenBeken — skeleton done, in its own repo
+      (`drv-miot-mcu`); property mapping still to write
 - [x] **Flash backup of the stock module image** — 2 MB read over UART0, two
       independent dumps byte-identical. Procedure in
       [flashing.md](docs/hardware/flashing.md)

@@ -106,7 +106,22 @@ what the router does.
   result: the directed unicast probes to each host are the meaningful test, and
   broadcast discovery only helps *find* a device we had already located.
 
-## BLE — the remaining avenue
+## BLE — closed, provisioning only
+
+> Settled by reading the stock flash image rather than scanning. Every BLE string
+> belongs to the provisioning flow: `[BLELINK] start blelink config`,
+> `blelink_cfg_success`, `blelink_end`, `blelink_fail`, `ble recv quary`. There are
+> no stored GATT service or characteristic UUIDs, no Xiaomi `fe95` beacon, and
+> nothing resembling a command channel. The `AT+BLE*` command set is the module
+> vendor's generic SDK feature list, not evidence Dreame uses it.
+>
+> The firmware also carries several Wi-Fi provisioning paths — `APLINK`,
+> `SMARTCONFIG`, `airkiss`, `softap`, `WECHATMINIAPLINK` — so BLE is one option
+> among many for getting credentials in, and none of them is a control surface.
+>
+> **No phone scan needed.** Track A-BLE is closed.
+
+## Original plan, kept for the record
 
 The X-C13SG carries **BLE 5.0**, and its datasheet advertises *"UART Data
 Communication with Wi-Fi or BLE"* plus `BLELINK Config`. So BLE is used at least for
