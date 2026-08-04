@@ -45,39 +45,108 @@ same thing with nothing in opposition.
 3. The module boots into the ROM downloader instead of its firmware. The MCU will
    keep polling `get_down` and get no answer — harmless.
 
-## Reading the image
+## Reading the image — verified procedure
 
-**BLDevCube** (Bouffalo Lab's own tool), advanced view → Flash tab:
+This is what actually worked, on macOS, at 115200 baud. A full 2 MB read takes about
+**3 minutes**.
 
-- port: your adapter
-- start offset `0x0`, length `0x1FFFFF` (2 MB)
-- **baud 200000** — the 2000000 default is widely reported as too fast for a reliable
-  read; a truncated or corrupt backup is worse than none
+### Do not hand-roll the handshake
 
-Command-line alternative: [`bflb-mcu-tool`](https://pypi.org/project/bflb-mcu-tool)
-from PyPI, which exposes the same functions as DevCube's MCU view.
+Sending a bare `0x55` train to the ROM and waiting for `OK` **does not work** and
+will make you think the module never entered download mode. The real sequence
+uploads an `eflash_loader` helper stub into RAM first and then talks to *that*; flash
+access is the stub's job, not the ROM's. Use Bouffalo's loader and let it do this.
+
+### Python version matters
+
+`bflb-mcu-tool` needs a Python with **both**:
+
+- `lzma` — absent from some pyenv/asdf builds compiled without xz
+- `telnetlib` — **removed in Python 3.13**, so 3.13+ will not work
+
+macOS system `/usr/bin/python3` (3.9) has both. Install into a venv rather than your
+main environment: the package pins an ancient `cryptography` and will silently
+downgrade it, breaking anything else that depends on a current one (esphome, for
+instance).
 
 ```bash
-pip install bflb-mcu-tool
+/usr/bin/python3 -m venv blvenv
+./blvenv/bin/pip install bflb-mcu-tool pyserial
 ```
+
+### The read
+
+The shipped CLI only writes, so drive `bflb_eflash_loader` directly. It resolves chip
+data relative to its own directory, hence the `chdir`:
+
+```python
+# blread.py
+import sys, os
+PKG = "<venv>/lib/python3.9/site-packages/bflb_mcu_tool"
+sys.path.insert(0, PKG)
+sys.path.insert(0, os.path.join(PKG, "libs"))
+os.chdir(PKG)
+sys.argv = ["eflash_loader"] + sys.argv[1:]
+from libs import bflb_eflash_loader
+bflb_eflash_loader.run()
+```
+
+```bash
+./blvenv/bin/python blread.py --chipname=bl602 --interface=uart \
+  --port=/dev/cu.usbserial-XXXX --baudrate=115200 \
+  --flash --read --start=0x0 --end=0x1FFFFF --file=dump.bin
+```
+
+A healthy run reports `ack is 4f4b`, the MAC, `jedec id: 5e4015`, and
+`get flash size: 0x00200000`.
+
+### Power-cycle between reads
+
+A second read immediately after the first fails with `BFLB LOAD HELP BIN FAIL` —
+the helper stub is still resident in RAM and the loader will not re-upload over it.
+Cycle board power to return the module to a clean ROM state before each attempt.
 
 ### Verify before trusting it
 
 A dump that silently truncated is indistinguishable from a good one until the moment
-you need it. Check:
+you need it.
 
-- File is exactly **2097152 bytes**.
-- It is not uniformly `00` or `FF`.
-- `strings` finds plausible content — the model `mova.feeder.q2401`, an SSID, or
-  Bouffalo SDK identifiers.
-- **Read it twice and compare hashes.** Two identical dumps at 200000 baud is strong
-  evidence; one dump is not.
+**Two independent dumps of this unit came back byte-identical**, `sha256
+dc8c0b7692357b3542a14183fd9590155918a8e4e165d4a23700f4364800f5b8`, which is the
+evidence that matters. One dump proves nothing.
 
 ```bash
-shasum -a 256 backup1.bin backup2.bin
+shasum -a 256 dump1.bin dump2.bin && cmp dump1.bin dump2.bin
 ```
 
-Store it outside the repository, and keep a second copy somewhere else.
+Other checks on the verified image, as a reference for what "good" looks like:
+
+| Check | Observed |
+|---|---|
+| Size | exactly 2097152 bytes |
+| Erased (`0xFF`) | 54.5% |
+| `0x00` | 3.3% |
+| Real content | 42.2% |
+| Entropy | 4.29 bits/byte — code and data, neither blank nor encrypted |
+
+`strings` on a good image finds `Booting BL602 Chip...`, `Bouffalo Lab`, and the SDK
+path `bl_iot_sdk_v2.00`.
+
+Store it **outside the repository** and keep a copy elsewhere — it is the only route
+back to stock.
+
+## What the image reveals
+
+| String | Meaning |
+|---|---|
+| `=Dreame-Universa_chongwu_X-C13sg_%s` | The firmware is a **shared Dreame build** — *universal, pet* (宠物). This explains why it polls properties the feeder does not implement and receives `-4003`: the same binary serves several models |
+| `20000.mt.eu.iot.mova-tech.com:19974` | MOVA cloud endpoint, EU region, in plaintext |
+| `/home/wjt/bl_iot_sdk_v2.00/...` | Built against Bouffalo IoT SDK v2.00 |
+| `[UART]recv uart mcu_version:%s` | The MIoT serial handling we captured on the wire |
+| `AT+VER`, `AT+WEBVER`, MQTT and HTTP client strings | AT command set and the cloud transport |
+
+The image contains the device's **provisioned Wi-Fi credentials and cloud keys**.
+Never commit it or attach it to an issue.
 
 ## Flashing OpenBeken
 
