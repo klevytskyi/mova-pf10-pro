@@ -84,7 +84,9 @@ reimplementing motor control, portion counting and weighing, for no gain over Tr
 - [x] Serial capture — link identified as **Xiaomi MIoT serial**, model
       `mova.feeder.q2401`
 - [x] Dispense command decoded: `down action 3 1 1 <portions>`
-- [ ] Finish the property map (schedules, light, child lock, remaining siid 3 piids)
+- [x] Module simulator written — drive the MCU from Python, no firmware needed
+- [ ] Run the simulator on hardware: prove a dispense, enumerate the property space
+- [ ] Write `drv_miotMCU` for OpenBeken (novel — no MIoT driver exists upstream)
 - [x] **Flash backup of the stock module image** — 2 MB read over UART0, two
       independent dumps byte-identical. Procedure in
       [flashing.md](docs/hardware/flashing.md)
@@ -97,7 +99,7 @@ docs/hardware/   Teardown notes, module pinout, photos, datasheet
 docs/protocol/   Network recon and UART findings; captures/ holds raw logs
 tools/recon/     Probe scripts
 custom_components/mova_pf10_pro/   HA integration (placeholder)
-openbeken/       Track B — OpenBeken config and driver (placeholder)
+openbeken/       Track B — driver plan for `drv_miotMCU`
 ```
 
 ## Contributing
