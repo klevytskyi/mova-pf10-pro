@@ -182,14 +182,13 @@ That structure has a useful consequence for Track B — replacement firmware is 
 **responder**, not an initiator. It only has to answer the MCU's polls, which is a
 much simpler thing to get right than driving a device unprompted.
 
-### Vocabulary
+### It is the Xiaomi MIoT serial protocol
 
-| Direction | String | Meaning |
-|---|---|---|
-| MCU → module | `get_down\r` | Poll: anything pending from the cloud? |
-| module → MCU | `down none\r` | Nothing pending |
-
-*More to follow as stimulus captures land.*
+Not a bespoke Dreame invention — a **published standard**. See
+[`miot-serial.md`](miot-serial.md) for the full command set, status codes, and what
+it means for replacement firmware. The device's capabilities are described by a
+public MIoT spec keyed on its model string, so recovering that model turns every
+siid/piid number into a named property.
 
 ### Capture notes
 

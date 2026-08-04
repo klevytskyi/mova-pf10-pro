@@ -1,0 +1,12 @@
+# 2026-08-04 11:36:23  115200 baud  45s
+# note: idle baseline
+# MOD = module pad 9,  module -> MCU  (answers)  (/dev/cu.usbserial-ADAPTER_B)
+# MCU = module pad 10, MCU -> module  (polls)    (/dev/cu.usbserial-ADAPTER_A)
+# columns: [elapsed] DIR length  hex / ascii
+
+
+# === MCU: 0 frames, 0 distinct
+#   (nothing received -- check RX wire and ground)
+
+# === MOD: 0 frames, 0 distinct
+#   (nothing received -- check RX wire and ground)

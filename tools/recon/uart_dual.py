@@ -47,12 +47,19 @@ def reader(port, baud, label, gap, stop, sink, lock, start, live):
             sink.append((0.0, label, b"", f"cannot open {port}: {exc}"))
         return
 
-    # Drop anything buffered before we started -- the FTDI and kernel hold
-    # stale bytes, and after a bus-contention episode that can be megabytes of
-    # garbage that would otherwise appear as one enormous opening frame.
+    # Drain before capturing. reset_input_buffer() alone is not enough: the
+    # macOS FTDI driver keeps its own queue, so a backlog accumulated since the
+    # port was last read surfaces as one enormous opening frame. Read and
+    # discard until the line has actually been idle for a full gap period, so
+    # capture begins on a real frame boundary.
     ser.reset_input_buffer()
-    time.sleep(0.3)
-    ser.reset_input_buffer()
+    drain_until = time.monotonic() + 2.0
+    last_data = time.monotonic()
+    while time.monotonic() < drain_until:
+        if ser.read(4096):
+            last_data = time.monotonic()
+        elif time.monotonic() - last_data > gap:
+            break
 
     frame = bytearray()
     frame_start = None
@@ -111,12 +118,15 @@ def main():
     sink, lock, stop = [], threading.Lock(), threading.Event()
     start = time.monotonic()
 
+    live = not args.quiet
     threads = [
-        threading.Thread(target=reader, args=(args.cmd_port, args.baud, MOD,
-                                              args.gap, stop, sink, lock, start),
+        threading.Thread(target=reader,
+                         args=(args.cmd_port, args.baud, MOD, args.gap,
+                               stop, sink, lock, start, live),
                          daemon=True),
-        threading.Thread(target=reader, args=(args.tlm_port, args.baud, MCU,
-                                              args.gap, stop, sink, lock, start),
+        threading.Thread(target=reader,
+                         args=(args.tlm_port, args.baud, MCU, args.gap,
+                               stop, sink, lock, start, live),
                          daemon=True),
     ]
     for t in threads:
