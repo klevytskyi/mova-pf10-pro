@@ -185,6 +185,41 @@ The app offers no per-day scheduling at all, so **an integration can expose a fe
 the official app cannot**. Confirmed *stored*; whether the mask is honoured when a
 schedule fires still needs a scheduled feed to come around.
 
+### Battery charge is `3/1`
+
+The feeder takes **4S1P AA cells** (~6 V nominal, not 3 V). `3/1` reports charge as a
+percentage and matches the app exactly — 100 and 56 read on the wire while the app
+displayed 100% and 56%.
+
+It read `0` in every earlier sweep, which was correct: no pack was installed. It was
+recorded as "unknown" only because nothing had been connected to measure.
+
+Measured against a bench supply on the battery input:
+
+| Volts | V/cell | `3/1` | Slope |
+|---|---|---|---|
+| 3.0 | 0.75 | 0 | — |
+| 3.4 | 0.85 | 5 | 12 %/V |
+| 3.45 | 0.86 | 7 | |
+| 3.5 | 0.88 | 8 | 20 %/V |
+| 3.75 | 0.94 | 31 | 92 %/V |
+| 4.0 | 1.00 | 56 | 100 %/V |
+| 4.25 | 1.06 | 91 | **140 %/V** |
+| 4.5 | 1.13 | 100 | 36 %/V |
+| 5.0 – 6.0 | — | 100 | saturated |
+
+**Not linear.** A shallow tail below 3.5 V, a steep middle, then hard saturation at
+4.5 V — an S-curve whose entire dynamic range sits between 3.4 and 4.5 V.
+
+Note what that means in use: four fresh alkalines start at ~6.4 V and the gauge reads
+100% until they fall below **1.13 V per cell**, which is roughly the last quarter of
+their life. So this is not a fuel gauge — it behaves like a *"is there enough left to
+turn the motor"* gauge, which for a feeder is arguably the more useful measurement
+even though it presents as a percentage.
+
+An integration should expose `3/1` directly, but treat any movement away from 100% as
+a meaningful low-battery signal rather than waiting for it to approach zero.
+
 ### Delivery undershoots the configured portion
 
 Three portions at `3/5 = 5 g` added **9 g**, not 15 g. Nominal portion size is a
@@ -201,9 +236,9 @@ versus `-4003`. **19 properties exist; siid 7, 8 and 9 have none.**
 | 1/4 | `"0.0.1031"` | **MCU firmware version** (Device Information service) |
 | 1/5 | *(empty)* | Serial number, unset |
 | **2/1** | `1` | **Status**: 1 normal, 2 feeding, 4 hopper empty |
-| 2/2 | `0` | Fault code |
+| 2/2 | `0` | Fault code. Read `4` during a low-food fault and `8` after a stalled feed; **cleared to 0 by a reboot**, so it holds transient state rather than stored condition |
 | 2/3 | *(empty)* | unknown |
-| 3/1 | `0` | unknown |
+| **3/1** | `0` | **Battery charge, percent** — confirmed against the app at two points |
 | **3/2** | `1` | **Indicator light**, writable |
 | 3/3 | `1` | unknown — a flag of some kind |
 | **3/4** | `50` | **Portion size in 0.1 g** |
@@ -294,9 +329,5 @@ Worth recording so they are not re-investigated:
   reproduced by a normal feed. Needs another sighting before any interpretation
 - Child lock, if this model exposes it at all
 - **`4/2`** — the one property whose behaviour actively contradicts every reading tried
-- **Battery state.** The feeder runs 2S2P AA cells as backup and the app shows their
-  charge, so a property must carry it — none of siid 1–6 obviously does. Feed a lab
-  supply into the battery input and sweep the voltage while watching for a
-  `properties_changed` that tracks it. That would also reveal whether the MCU reports
-  a percentage, a raw voltage, or a coarse level.
 - Whether a per-day schedule mask is **honoured** when it fires, not merely stored
+- `2/2` bit meanings beyond `4` (low food) and `8` (seen after a stalled feed)
