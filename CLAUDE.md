@@ -78,9 +78,15 @@ Do not propose an ESPHome config for this device.
 
 Not competitors — evaluate in order of decreasing reach.
 
-- **Track A — LAN client, no hardware modification.** If stock firmware exposes a
-  local protocol (miIO on UDP 54321, or Tuya on TCP 6668), write an HA custom
-  integration and every owner benefits with nothing opened. Unverified.
+- **~~Track A — LAN client over Wi-Fi~~. CLOSED.** Both units scanned across all
+  65535 TCP ports: **zero open**, and silence to miIO, Tuya, mDNS and SSDP on UDP.
+  The feeder is a pure outbound cloud client with no listening socket, so the app
+  reaches it through the vendor cloud even on the same LAN. See
+  `docs/protocol/network-recon.md`.
+- **Track A-BLE — untested.** The module has BLE 5.0 and its datasheet advertises
+  BLE data communication. If a GATT control service exists, that is still a
+  no-hardware-mod path and HA speaks BLE natively. Needs a phone scan next to the
+  feeder.
 - **Track B — reflash the module, keep the stock MCU.** Decode the USART1 link, put
   OpenBeken on the TG7100C, drive the N32G435 directly. Requires opening each unit;
   immune to vendor changes. Carries brick risk.

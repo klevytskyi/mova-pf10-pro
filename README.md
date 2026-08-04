@@ -39,9 +39,16 @@ Full detail: [`docs/hardware/teardown.md`](docs/hardware/teardown.md) and
 
 ## Routes under evaluation
 
-**Track A — no hardware modification.** If the stock firmware exposes a local
-protocol, an HA custom integration talks to the feeder over the LAN and every owner
-benefits without opening anything. Viability unconfirmed.
+**~~Track A — LAN control over Wi-Fi~~ — ruled out.** Both units were scanned across
+all 65535 TCP ports and answered on none, with no response to miIO, Tuya, mDNS or
+SSDP either. The feeder is a pure outbound cloud client that listens on nothing, so
+the app reaches it via the vendor's servers even when the phone is on the same
+network. Details in [network-recon.md](docs/protocol/network-recon.md).
+
+**Track A-BLE — untested.** The Wi-Fi module also carries BLE 5.0. If it exposes a
+GATT control service, that would still be a no-hardware-mod path, and Home Assistant
+speaks BLE natively. Needs someone with a phone and a BLE scanner next to a feeder —
+**this is the single easiest way to contribute to this project right now.**
 
 **Track B — replace the module firmware.** Decode the module↔MCU link, flash
 **OpenBeken** onto the TG7100C, drive the stock MCU directly. Requires opening the
@@ -57,8 +64,8 @@ repeats the investigation.
 Note for anyone arriving with the usual assumption: **ESPHome cannot target this
 chip**, and neither can LibreTiny. BL602 support comes from OpenBeken.
 
-Track C — replacing the N32G435 firmware — is rejected as enormous effort for no
-gain over Track B.
+Replacing the N32G435's own firmware was considered and rejected — enormous effort
+reimplementing motor control, portion counting and weighing, for no gain over Track B.
 
 ## Current state
 
@@ -68,7 +75,8 @@ gain over Track B.
 - [x] Host link traced — USART1 on the MCU's PB6/PB7 remap, direction of both lines
       known, SWD port located
 - [x] Factory-test port investigated and **ruled out** — UART4 not initialised
-- [ ] Network recon on a stock unit — is there a local protocol? (Track A)
+- [x] Network recon on both units — **no Wi-Fi local protocol**; Track A ruled out
+- [ ] BLE scan — the last no-hardware-mod possibility
 - [ ] Serial capture and protocol decode (Track B)
 - [ ] Flash backup of the stock module image
 - [ ] Integration
@@ -79,7 +87,7 @@ gain over Track B.
 docs/hardware/   Teardown notes, module pinout, photos, datasheet
 docs/protocol/   Network recon and UART findings; captures/ holds raw logs
 tools/recon/     Probe scripts
-custom_components/mova_pf10_pro/   Track A — HA integration (placeholder)
+custom_components/mova_pf10_pro/   HA integration (placeholder)
 openbeken/       Track B — OpenBeken config and driver (placeholder)
 ```
 

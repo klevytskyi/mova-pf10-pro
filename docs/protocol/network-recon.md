@@ -3,7 +3,14 @@
 What an unmodified PF10 Pro does on the LAN. Determines whether **Track A** (local
 control with no hardware modification) is possible at all.
 
-**Status: not yet run.** Method below; findings to follow.
+> ## ❌ Wi-Fi: no local control surface
+>
+> Both units were scanned across **all 65535 TCP ports** and answered on **none**.
+> No response to miIO, Tuya, mDNS or SSDP probes on UDP either. The feeder is a
+> **pure outbound cloud client** — it listens on nothing, so there is no Wi-Fi
+> service for an integration to talk to.
+>
+> One avenue survives: **BLE**, still untested. See [BLE](#ble--the-remaining-avenue).
 
 Run against the intact unit, on stock firmware, paired to the MOVAhome app as
 normal. Nothing here modifies the device.
@@ -60,14 +67,63 @@ Track B is the way in.
 
 ## Findings
 
-*Empty — populate as results land.*
+Scanned 2026-08-04. Two units: `192.168.30.35` (torn down, still on the network and
+functional) and `192.168.30.34` (untouched, meal loaded).
 
-| Property | Value |
-|---|---|
-| Feeder IP / MAC | |
-| Open TCP ports | |
-| Open UDP ports | |
-| miIO (54321) responds | |
-| Tuya broadcasts | |
-| DNS names contacted | |
-| Works with WAN blocked | |
+| Property | 192.168.30.35 | 192.168.30.34 |
+|---|---|---|
+| ICMP echo | responds | no response |
+| Open TCP ports | **0 of 65535** | **0 of 65535** |
+| miIO hello (UDP 54321) | silence | silence |
+| Tuya probes (UDP 6666/6667/6668) | silence | silence |
+| mDNS unicast query (UDP 5353) | silence | silence |
+| SSDP M-SEARCH (UDP 1900) | silence | silence |
+| Generic UDP 7000/8888/9999/58866 | silence | silence |
+| DNS names contacted | *not captured* | *not captured* |
+| Works with WAN blocked | *not tested* | *not tested* |
+
+### Interpretation
+
+A full-range TCP scan returning zero open ports on a device that is demonstrably
+online is conclusive: **the feeder opens outbound connections to the vendor cloud and
+accepts nothing inbound.** The MOVAhome app therefore reaches it via the cloud, not
+over the LAN, even when the phone is on the same network.
+
+That closes Track A for Wi-Fi. It also makes the WAN-block test redundant — with no
+listening socket, there is nothing for the app to connect to locally regardless of
+what the router does.
+
+### Caveats, stated honestly
+
+- The scan ran **cross-subnet**, from `192.168.10.130` to `192.168.30.0/24`. Routing
+  works: ICMP to `.35` succeeded, so inbound packets do reach that host and its
+  zero-open-ports result is trustworthy.
+- `.34` never answered ICMP, so its result is weaker — it may have been asleep or
+  subject to per-device isolation. Both units run identical firmware and `.35` is
+  conclusive, so this does not change the conclusion, but a same-subnet rescan of
+  `.34` would remove the doubt.
+- Broadcast-based discovery could not work across subnets. This does not affect the
+  result: the directed unicast probes to each host are the meaningful test, and
+  broadcast discovery only helps *find* a device we had already located.
+
+## BLE — the remaining avenue
+
+The X-C13SG carries **BLE 5.0**, and its datasheet advertises *"UART Data
+Communication with Wi-Fi or BLE"* plus `BLELINK Config`. So BLE is used at least for
+provisioning, and may also carry control.
+
+If the feeder exposes a GATT service for control, that is a genuine no-hardware-mod
+local integration path — Home Assistant reaches BLE natively, and an ESPHome
+Bluetooth proxy extends the range.
+
+**Untested.** A scan from this project's machine aborted with SIGABRT, macOS blocking
+Bluetooth access for a CLI process lacking the privacy permission. A phone app is the
+better instrument anyway, since it can sit beside the feeder:
+
+1. **nRF Connect** or **LightBlue**, scan next to a powered feeder.
+2. Look for an advertiser whose name mentions MOVA, Dreame or the model. Note that
+   macOS and iOS hide peer MAC addresses behind opaque UUIDs, so matching on the
+   `90:EB:48` OUI only works from Android or Linux.
+3. If found, enumerate its GATT services and characteristics and record them here.
+4. Watch whether it advertises only during pairing or continuously — continuous
+   advertising suggests a control channel, pairing-only suggests provisioning alone.
