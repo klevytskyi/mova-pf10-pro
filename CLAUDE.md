@@ -15,8 +15,9 @@ Two physical units are involved:
 - **Unit B — torn down.** The modification target. Board is out of the case and
   accessible.
 
-Status: **reverse engineering. No integration code exists yet.** Everything in
-`custom_components/` and `openbeken/` is an empty placeholder.
+Status: **protocol decoded, no integration code yet.** Everything in
+`custom_components/` and `openbeken/` is an empty placeholder. Tracks A and C are
+closed; Track B is the active path.
 
 ## Hardware facts
 
@@ -49,12 +50,12 @@ crosses that link, so owning the link is enough to own the device.
 
 | Module pin | MCU pin | Direction | Carries |
 |---|---|---|---|
-| 9 (GPIO12) | PB7 = `USART1_RX` | module → MCU | commands |
-| 10 (GPIO1) | PB6 = `USART1_TX` | MCU → module | telemetry |
+| 9 (GPIO12) | PB7 = `USART1_RX` | module → MCU | the module's **answers** |
+| 10 (GPIO1) | PB6 = `USART1_TX` | MCU → module | the MCU's **polls** |
 
-So it is **USART1 on the PB6/PB7 remap**, with 100 Ω series resistors on both lines.
-Baud unknown; 115200 (USART1) and 9600 (if LPUART, also on these pins) are the
-candidates.
+**USART1 on the PB6/PB7 remap, 115200 8N1**, with 100 Ω series resistors on both
+lines. Note the MCU is the *master*: it polls with `get_down` and the module answers,
+so cloud commands arrive as replies rather than pushes.
 
 More generally: BL602 muxes any peripheral to any pin, and the module datasheet's pin
 names reflect ChipFresh's reference firmware, not Dreame's. Never assume a pin's
@@ -79,6 +80,29 @@ autodiscovery.
 
 Do not propose an ESPHome config for this device.
 
+### The protocol is solved
+
+The link speaks the **Xiaomi MIoT serial protocol** — plain ASCII, `\r`-terminated,
+a published standard (Dreame renamed the `MIIO_` prefix to `DMIO_`). Device model is
+`mova.feeder.q2401`; its published MIoT spec is a **stub**, so semantics came from
+controlled captures instead.
+
+Everything an integration needs is confirmed:
+
+| Capability | Wire form |
+|---|---|
+| Dispense N portions | `down action 3 1 1 <N>` |
+| Status | `2/1` — 1 normal, 2 feeding, 4 hopper empty |
+| Bowl weight, grams | `4/1` |
+| Portion size, grams | `3/5` (and `3/4` in 0.1 g) |
+| Schedules | `3/6` — concatenated 5-byte records `days hh mm portions enabled` |
+| Indicator light | `down set_properties 3 2 <0|1>` |
+| Tare the scale | `down action 6 1 1 0` |
+| Feed event | `event_occured 5 1` — trigger (2=app, 4=button), portions, timestamp |
+
+Full detail in `docs/protocol/miot-serial.md` and `docs/protocol/device-map.md`.
+Raw captures in `docs/protocol/captures/`.
+
 ## Candidate end-states
 
 Not competitors — evaluate in order of decreasing reach.
@@ -92,9 +116,10 @@ Not competitors — evaluate in order of decreasing reach.
   BLE data communication. If a GATT control service exists, that is still a
   no-hardware-mod path and HA speaks BLE natively. Needs a phone scan next to the
   feeder.
-- **Track B — reflash the module, keep the stock MCU.** Decode the USART1 link, put
-  OpenBeken on the TG7100C, drive the N32G435 directly. Requires opening each unit;
-  immune to vendor changes. Carries brick risk.
+- **Track B — reflash the module, keep the stock MCU. ACTIVE.** The link is decoded;
+  what remains is putting OpenBeken on the TG7100C and implementing the module half
+  of the MIoT serial protocol. Requires opening each unit; immune to vendor changes.
+  **Back up the stock flash first** — see `docs/hardware/flashing.md`.
 - **~~Track C — the `上位机1` factory-test port~~. CLOSED.** Traced to a dedicated
   UART4 (`GND / PB0 / PB1 / VDD`), which would have been the least invasive route.
   But UART4 is **not initialised in production firmware**: both pins float at ~0.5 V
@@ -110,7 +135,7 @@ docs/hardware/     Teardown notes, module pinout, photos, datasheets
 docs/protocol/     Network recon + UART protocol findings; captures/ holds raw logs
 docs/superpowers/  Design specs from brainstorming sessions
 tools/recon/       Probe scripts
-custom_components/mova_pf10_pro/   Track A — HA integration (empty)
+custom_components/mova_pf10_pro/   HA integration (empty)
 openbeken/         Track B — OpenBeken config and custom driver (empty)
 ```
 
