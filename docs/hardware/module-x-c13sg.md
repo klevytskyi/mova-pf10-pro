@@ -135,6 +135,24 @@ Note the 100 Ω resistors defeat a continuity-buzzer trace, since buzzers trigge
 ~50 Ω. Measure resistance instead; the resistor pads are also easier probe points than
 the module castellations. See `../protocol/uart.md`.
 
+### Consequence for replacement firmware
+
+Because Dreame moved the link off the module's default UART pins, **stock OpenBeken
+cannot reach the MCU on this board**. Its BL602 HAL only chooses between `/dev/ttyS0`
+and `/dev/ttyS1`, whose GPIOs come from the SDK's device tree:
+
+| Device | rx | tx |
+|---|---|---|
+| ttyS0 | GPIO7 (pad 6) | GPIO16 (pad 7) |
+| ttyS1 | GPIO3 | GPIO4 |
+
+This board needs **rx = GPIO1 (pad 10), tx = GPIO12 (pad 9)** — neither matches, so the
+firmware would run and never see a byte. `HAL_UART_Init` does take `txOverride` and
+`rxOverride` arguments, but the BL602 implementation ignores them.
+
+The fix is a device-tree edit rather than a code patch; see the `drv-miot-mcu`
+repository. Worth knowing before assuming a build will just work.
+
 ### Two useful consequences
 
 **Probing is harder.** Five unknown lines, and a USB-UART adapter reads one at a
