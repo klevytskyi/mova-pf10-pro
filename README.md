@@ -31,6 +31,10 @@ owns all the feeder logic — motor, load cell, portion counting — while the X
 only does networking. They talk over a handful of GPIO lines. Nothing about feeding
 has to be reimplemented; that link is the whole game.
 
+**That link speaks the Xiaomi MIoT serial protocol** — plain ASCII at 115200, a
+published standard. Dispensing is one line: `down action 3 1 1 <portions>`. See
+[device-map.md](docs/protocol/device-map.md) for what has been decoded so far.
+
 Note for anyone probing: the link is **not** on the module's designated UART pins.
 Those pads are unsoldered on this board — the host connection is on the bottom edge.
 
@@ -77,7 +81,10 @@ reimplementing motor control, portion counting and weighing, for no gain over Tr
 - [x] Factory-test port investigated and **ruled out** — UART4 not initialised
 - [x] Network recon on both units — **no Wi-Fi local protocol**; Track A ruled out
 - [ ] BLE scan — the last no-hardware-mod possibility
-- [ ] Serial capture and protocol decode (Track B)
+- [x] Serial capture — link identified as **Xiaomi MIoT serial**, model
+      `mova.feeder.q2401`
+- [x] Dispense command decoded: `down action 3 1 1 <portions>`
+- [ ] Finish the property map (schedules, light, child lock, remaining siid 3 piids)
 - [ ] Flash backup of the stock module image
 - [ ] Integration
 
