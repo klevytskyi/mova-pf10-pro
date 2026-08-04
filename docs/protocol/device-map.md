@@ -45,11 +45,11 @@ down set_properties 3 6 "FF07000101FF0C0F0201FF122D0301"
 
 | Byte | Field | Notes |
 |---|---|---|
-| 0 | Day bitmask | Always `FF` so far — bit order **not yet determined** |
+| 0 | Day bitmask | Always `FF`. The app has **no per-day scheduling**, so it cannot be probed from that side — see below |
 | 1 | Hour | Plain binary, not BCD: `0x12` = 18 |
 | 2 | Minute | `0x2D` = 45 |
 | 3 | Portions | |
-| 4 | Enabled flag | Always `01` so far |
+| 4 | **Enabled flag** | `01` active, `00` skipped — **confirmed** |
 
 Verified by adding three schedules one at a time and watching the string grow:
 
@@ -61,13 +61,32 @@ Verified by adding three schedules one at a time and watching the string grow:
 
 Deleting all schedules writes `""`.
 
+### The enabled flag — confirmed
+
+The app's *"disable next scheduled feeding"* toggle clears byte 4 on whichever
+schedule is next, leaving the rest of the string untouched:
+
+```
+enabled   FF07000101 FF0C0F0201 FF122D03 01
+disabled  FF07000101 FF0C0F0201 FF122D03 00
+```
+
+### The day bitmask, and an opportunity
+
+**The MOVAhome app offers no per-day scheduling at all**, so every schedule it writes
+carries `FF` and the bit order cannot be determined from app-driven captures.
+
+That is worth revisiting once we control the link: writing a bitmask directly would
+show whether the MCU firmware honours per-day scheduling even though the app never
+exercises it. If it does, an integration can offer a feature the official app lacks.
+
 ## Properties
 
 | siid/piid | Meaning | Values seen | Confidence |
 |---|---|---|---|
 | **2/1** | **Device status / fault** | `1` normal · `2` feeding in progress · `4` hopper empty | **confirmed** — read 4 during a low-food fault, 1 after refilling, and observed stepping 2→1 across a dispense |
 | 2/2 | Fault code, distinct from status | `4` during low-food fault, `0` after refill | hypothesis — tracked 2/1 across the refill but not during feeding |
-| **4/1** | **Bowl weight, grams** | 6 → 11 → 15 → 30 → 46 | **strong** — rises monotonically, and jumps at the moment food lands. 2×1 portion added ~4 g, 2×3 portions added ~16 g |
+| **4/1** | **Bowl weight, grams** | 6, 11, 12, 15, 46 … | **confirmed** — a capture ending `4 1 12` coincided with the app reporting "12 g left in bowl" |
 | **5/2** | **Portions in the last dispense** | `1` after a 1-portion feed, `3` after a 3-portion feed | **confirmed** — tracks the requested count exactly |
 | **3/2** | **Indicator light**, writable | `0` off · `1` on | **confirmed** — `down set_properties 3 2 0` / `3 2 1` toggled it from the app |
 | **3/5** | **Portion size, grams** | `5` default, set to `6` and `9` | **confirmed** — app's portion-weight setting writes it |
@@ -75,9 +94,9 @@ Deleting all schedules writes `""`.
 | **3/6** | **Schedule list** | see above | **confirmed** |
 | 3/1 | unknown | `0` | — |
 | 3/3 | unknown | `1` | — |
-| 4/2 | Total grams dispensed today? | `66`, against an app reading of ~65 g | hypothesis — needs the delta test |
-| 4/3 | Feeding sessions today? | `3` | hypothesis |
-| 4/4 | Total portions today? | `10` | hypothesis |
+| 4/2 | unknown | `66`, seen **once** | unconfirmed — see below |
+| 4/3 | unknown | `3`, seen **once** | unconfirmed |
+| 4/4 | unknown | `10`, seen **once** | unconfirmed |
 | 2/4, 3/7 | **do not exist** | `-4003` | confirmed |
 
 ## Actions
@@ -160,11 +179,17 @@ Worth recording so they are not re-investigated:
 - **Desiccant reset produces no traffic at all** — 95 frames, every one an idle poll.
   That counter lives in the app or cloud, not the device, so an integration cannot
   expose it.
+- **Daily totals are not pushed by the device.** A controlled 2-portion feed moved
+  the app's counters exactly as expected (+2 portions, +10 g at 5 g/portion, +1
+  session) yet produced no `4/2`/`4/3`/`4/4` traffic whatsoever. Those totals are
+  most likely computed cloud-side from the feed event log, which an integration can
+  reconstruct the same way from `event_occured 5 1`.
 
 ## Still to map
 
-- **Day bitmask** in schedule byte 0 — every capture so far shows `FF`
-- The schedule record's trailing flag byte — always `01` so far
+- **Day bitmask** in schedule byte 0 — not probeable from the app; test by writing
+  it directly once we control the link
 - `3/1` and `3/3`
-- `4/2`, `4/3`, `4/4` — the statistics hypothesis needs a controlled delta test
+- `4/2`, `4/3`, `4/4` — seen exactly once, during the motor-stall capture, and not
+  reproduced by a normal feed. Needs another sighting before any interpretation
 - Child lock, if this model exposes it at all
