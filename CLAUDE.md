@@ -84,13 +84,11 @@ Not competitors — evaluate in order of decreasing reach.
 - **Track B — reflash the module, keep the stock MCU.** Decode the USART1 link, put
   OpenBeken on the TG7100C, drive the N32G435 directly. Requires opening each unit;
   immune to vendor changes. Carries brick risk.
-- **Track C — piggyback on the `上位机1` factory-test port.** Traced to
-  `GND / PB0 (UART4_TX) / PB1 (UART4_RX) / VDD` — a **dedicated UART4**, separate
-  from the USART1 serving the Wi-Fi module, with nothing else on the bus. Wire an
-  ESP32 there, leave the X-C13SG entirely stock: app and cloud keep working, local
-  control runs alongside, nothing is reflashed, no brick risk, fully reversible.
-  Contingent on production firmware answering on UART4 rather than only in a factory
-  mode. See `docs/protocol/factory-port.md`.
+- **~~Track C — the `上位机1` factory-test port~~. CLOSED.** Traced to a dedicated
+  UART4 (`GND / PB0 / PB1 / VDD`), which would have been the least invasive route.
+  But UART4 is **not initialised in production firmware**: both pins float at ~0.5 V
+  and nothing is emitted at any baud. Do not re-investigate. See
+  `docs/protocol/factory-port.md`.
 
 Rejected: replacing the N32G435 firmware. Enormous effort, no benefit over Track B.
 

@@ -47,12 +47,12 @@ benefits without opening anything. Viability unconfirmed.
 **OpenBeken** onto the TG7100C, drive the stock MCU directly. Requires opening the
 unit; entirely independent of the vendor thereafter.
 
-**Track C — piggyback on the factory-test port.** The board carries an unpopulated
-`上位机1` ("host computer") header, traced to a **dedicated UART4** on the MCU —
-separate from the port serving the Wi-Fi module, with nothing else on the bus.
-Wiring an ESP32 there leaves the Wi-Fi module completely stock: the app keeps
-working, local control runs alongside it, nothing is reflashed, and it's reversible.
-Contingent on the production firmware answering there.
+**~~Track C — piggyback on the factory-test port~~ — ruled out.** The board carries
+an unpopulated `上位机1` ("host computer") header on a dedicated UART4, which would
+have been the least invasive route of all. It is dead: the peripheral is never
+initialised in production firmware, both pins float, and nothing is emitted at any
+baud rate. Documented in [factory-port.md](docs/protocol/factory-port.md) so nobody
+repeats the investigation.
 
 Note for anyone arriving with the usual assumption: **ESPHome cannot target this
 chip**, and neither can LibreTiny. BL602 support comes from OpenBeken.
@@ -67,6 +67,7 @@ gain over Track B.
 - [x] SoC identified as BL602-class; firmware path settled on OpenBeken
 - [x] Host link traced — USART1 on the MCU's PB6/PB7 remap, direction of both lines
       known, SWD port located
+- [x] Factory-test port investigated and **ruled out** — UART4 not initialised
 - [ ] Network recon on a stock unit — is there a local protocol? (Track A)
 - [ ] Serial capture and protocol decode (Track B)
 - [ ] Flash backup of the stock module image

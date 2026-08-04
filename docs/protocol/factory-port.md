@@ -4,8 +4,14 @@ An unpopulated 4-pad header wired to a **dedicated UART on the N32G435**, separa
 from the one serving the Wi-Fi module. If production firmware answers on it, this is
 the least invasive route to local control of the whole project.
 
-**Status: traced. TX is silent at every baud tried — inconclusive, not disqualifying.
-See [Silent TX](#silent-tx-what-it-does-and-does-not-mean).**
+> ## ❌ Closed — this route is a dead end
+>
+> UART4 is **not initialised in production firmware**. Both PB0 and PB1 sit at
+> ~0.5 V, the floating reset default for an unconfigured GPIO, and nothing is
+> emitted at any baud rate. There is no way in through this header.
+>
+> Kept as a record so nobody repeats the investigation. The rest of this document
+> is the reasoning and the measurements.
 
 ## Pinout
 
@@ -125,21 +131,26 @@ groundwork) is the way forward — nothing else is affected.
 | Logic level | **3.3 V, not 5 V tolerant** (datasheet: *"TTa: 3.3V Standard IO"*) |
 | Output at boot | **None** at 115200, 9600, 57600, 38400, 19200, 921600, 230400, 74880 |
 | PB0 (TX) idle voltage | **~0.5 V** — floating. A configured UART TX idles at 3.3 V |
-| PB1 (RX) idle voltage | *pending — a pull-up here would mean RX is configured* |
-| Responds to input | *pending — `uart_poke.py`, only worth running if PB1 is pulled up* |
-| Baud rate | *unknown; no output to scan against* |
-| Framing | *pending* |
+| PB1 (RX) idle voltage | **~0.5 V** — floating. A configured UART RX carries a pull-up |
+| Verdict | **UART4 not initialised in production firmware** |
 
-**Reading so far:** PB0 sitting at ~0.5 V with no strong drive is the reset default
-for an unconfigured GPIO, which points to production firmware never initialising
-UART4. That fits a common manufacturing pattern — the line flashes a test firmware,
-runs the jig, then overwrites it with production firmware that has the test code
-compiled out, leaving the header on the PCB because respinning to remove it costs
-more than keeping it.
+## Conclusion
 
-If PB1 is also floating, poking is close to pointless: the MCU would have no way to
-answer even if it heard us. Confirm PB1 before spending further time here.
+Both pins float at the reset default for an unconfigured GPIO, and nothing is emitted
+at any rate. The peripheral is never brought up, so `uart_poke.py` was not run — with
+TX unconfigured the MCU could not answer even if it heard us.
 
-A firmware dump over SWD would settle it definitively — whether UART4 code exists at
-all, and if so what enables it. Worth revisiting only if the module link proves
-difficult.
+This fits a common manufacturing pattern: the line flashes a test firmware, runs the
+jig, then overwrites it with production firmware that has the test code compiled out.
+The header survives on the PCB because respinning the board to delete it costs more
+than leaving it unpopulated.
+
+`uart_poke.py` remains in `tools/recon/` — it is a general-purpose request/response
+prober, useful against any silent UART, not just this one.
+
+### The only way this reopens
+
+A firmware dump over SWD (`烧录口1`) would show whether UART4 code exists at all and,
+if so, what gates it — a build flag, a GPIO strap, a magic sequence. Worth revisiting
+only if the module link proves intractable, since that link is known to carry live
+traffic and this one is known not to.
