@@ -96,12 +96,12 @@ what the router does.
 ### Caveats, stated honestly
 
 - The scan ran **cross-subnet**, from `<scanning-host-ip>` to `<feeder-subnet>`. Routing
-  works: ICMP to `.35` succeeded, so inbound packets do reach that host and its
+  works: ICMP to the torn-down unit succeeded, so inbound packets do reach that host and its
   zero-open-ports result is trustworthy.
-- `.34` never answered ICMP, so its result is weaker — it may have been asleep or
-  subject to per-device isolation. Both units run identical firmware and `.35` is
+- The intact unit never answered ICMP, so its result is weaker — it may have been asleep or
+  subject to per-device isolation. Both units run identical firmware and the torn-down unit's result is
   conclusive, so this does not change the conclusion, but a same-subnet rescan of
-  `.34` would remove the doubt.
+  the intact unit would remove the doubt.
 - Broadcast-based discovery could not work across subnets. This does not affect the
   result: the directed unicast probes to each host are the meaningful test, and
   broadcast discovery only helps *find* a device we had already located.
