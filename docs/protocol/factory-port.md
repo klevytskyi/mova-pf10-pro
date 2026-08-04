@@ -124,7 +124,22 @@ groundwork) is the way forward — nothing else is affected.
 | VDD pad rail | **3.3 V**, live output |
 | Logic level | **3.3 V, not 5 V tolerant** (datasheet: *"TTa: 3.3V Standard IO"*) |
 | Output at boot | **None** at 115200, 9600, 57600, 38400, 19200, 921600, 230400, 74880 |
-| PB0 idle voltage | *pending — see triage table above* |
-| Responds to input | *pending — `uart_poke.py`* |
+| PB0 (TX) idle voltage | **~0.5 V** — floating. A configured UART TX idles at 3.3 V |
+| PB1 (RX) idle voltage | *pending — a pull-up here would mean RX is configured* |
+| Responds to input | *pending — `uart_poke.py`, only worth running if PB1 is pulled up* |
 | Baud rate | *unknown; no output to scan against* |
 | Framing | *pending* |
+
+**Reading so far:** PB0 sitting at ~0.5 V with no strong drive is the reset default
+for an unconfigured GPIO, which points to production firmware never initialising
+UART4. That fits a common manufacturing pattern — the line flashes a test firmware,
+runs the jig, then overwrites it with production firmware that has the test code
+compiled out, leaving the header on the PCB because respinning to remove it costs
+more than keeping it.
+
+If PB1 is also floating, poking is close to pointless: the MCU would have no way to
+answer even if it heard us. Confirm PB1 before spending further time here.
+
+A firmware dump over SWD would settle it definitively — whether UART4 code exists at
+all, and if so what enables it. Worth revisiting only if the module link proves
+difficult.
