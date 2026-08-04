@@ -153,16 +153,49 @@ least interesting part of it.
 
 ## Findings
 
-*Empty — populate as captures land.*
+### It is plain ASCII, line-oriented
 
-### Frame format
+**115200 8N1, CR-terminated text.** Not a binary protocol — no framing header, no
+length field, no checksum. Commands and responses are human-readable words.
 
-| Offset | Field | Notes |
+This is far better than the Tuya-style binary framing anticipated: replacement
+firmware only has to emit the right strings, and the capture is readable without a
+decoder.
+
+### The MCU is the master
+
+The N32G435 polls; the Wi-Fi module answers. That inverts the natural assumption that
+a cloud-connected module pushes commands inward.
+
+Observed at idle, roughly every 200 ms:
+
+```
+[MCU → module]  get_down\r
+[module → MCU]  down none\r
+```
+
+`down` is almost certainly *download*: the MCU asks "is there anything from the
+cloud?" and the module replies `none` when nothing is pending. A queued app command
+should therefore appear as a different `down …` response, in the same poll slot.
+
+That structure has a useful consequence for Track B — replacement firmware is a
+**responder**, not an initiator. It only has to answer the MCU's polls, which is a
+much simpler thing to get right than driving a device unprompted.
+
+### Vocabulary
+
+| Direction | String | Meaning |
 |---|---|---|
-| | | |
+| MCU → module | `get_down\r` | Poll: anything pending from the cloud? |
+| module → MCU | `down none\r` | Nothing pending |
 
-### Commands
+*More to follow as stimulus captures land.*
 
-| ID | Direction | Meaning | Payload |
-|---|---|---|---|
+### Capture notes
+
+- The link is silent when the feeder is powered off — verify power before
+  diagnosing a wiring fault.
+- After any bus-contention episode the FTDI and kernel buffers hold megabytes of
+  stale garbage. `uart_dual.py` flushes twice at start; a huge opening frame of
+  repeating `80` or `00`/`ff` bytes is that residue, not real traffic.
 | | | | |
