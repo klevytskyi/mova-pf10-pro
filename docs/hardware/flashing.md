@@ -148,6 +148,41 @@ back to stock.
 The image contains the device's **provisioned Wi-Fi credentials and cloud keys**.
 Never commit it or attach it to an issue.
 
+## Producing a shareable image
+
+A raw dump cannot be published: it carries the owner's Wi-Fi SSID and password, cloud
+credentials and the module's MAC. A redacted copy can be, and is useful — it lets
+others diff firmware revisions without each needing to solder.
+
+Redact **in place, same length**, so offsets and the 2 MB size stay valid, and search
+each value image-wide rather than only at the offset where it was found — duplicates
+and backup copies are common.
+
+On the unit examined here the config record sat at `0x1b4000`:
+
+| Offset | Len | Field |
+|---|---|---|
+| `0x1b4002` | 10 | Wi-Fi SSID |
+| `0x1b4023` | 22 | Wi-Fi password |
+| `0x1b4064` | 8 | identifier |
+| `0x1b4074` | 35 | cloud token |
+| `0x1b40c4` | 11 | identifier |
+| `0x1b40e4` | 4 | identifier |
+| `0x1e7002`, `0x1e7802` | 6 each | module MAC, two copies |
+
+Offsets will differ between units and firmware revisions — locate the SSID first and
+map outward from it, rather than trusting these numbers.
+
+Safe to keep: the model string at `0x1b5002` (`mova.feeder.q2401`), the vendor cloud
+hostname, and firmware build strings. Those identify the product, not the owner.
+
+Verify before sharing, and note that a **redacted image is not a restore image**:
+
+```bash
+strings redacted.bin | grep -i <your-ssid>    # expect no output
+cmp -l original.bin redacted.bin | wc -l      # expect only the redacted byte count
+```
+
 ## Flashing OpenBeken
 
 Only after a verified backup exists. OpenBeken's build matrix covers BL602/TG7100C —
