@@ -4,7 +4,8 @@ An unpopulated 4-pad header wired to a **dedicated UART on the N32G435**, separa
 from the one serving the Wi-Fi module. If production firmware answers on it, this is
 the least invasive route to local control of the whole project.
 
-**Status: traced, not yet listened to.**
+**Status: traced. TX is silent at every baud tried — inconclusive, not disqualifying.
+See [Silent TX](#silent-tx-what-it-does-and-does-not-mean).**
 
 ## Pinout
 
@@ -73,25 +74,48 @@ tolerance**.
 That the rail is live confirms the port is powered. It says nothing about whether
 firmware has UART4 enabled — only listening answers that.
 
-**1 — Listen through boot.** Tap pad 2, ground on pad 1, adapter TX disconnected and
-set to 3.3 V. Factory ports frequently emit a banner or self-test output unprompted,
-which settles outcome 3 immediately.
+**1 — Listen through boot.** *(done — silent)* Tap pad 2, ground on pad 1, adapter TX
+disconnected and set to 3.3 V.
 
 ```
 tools/recon/uart_sniff.py --scan --dwell 8
 ```
 
-Expect 115200 or 9600.
+## Silent TX: what it does and does not mean
 
-**2 — If silent, probe for input handling.** Only after establishing the baud, and
-only with the adapter's TX on pad 3 — pad 3 is an MCU *input*, so driving it is safe
-in a way that driving pad 2 would not be. Try, in order: bare newlines, `AT\r\n`,
-`?\r\n`, `help\r\n`, and a `55 AA` framed packet in case it shares framing with the
-module link.
+Nothing was received at any rate. This is **not** conclusive, because **factory test
+ports are commonly request/response rather than chatty** — a production device that
+continuously emitted debug output would be the unusual case. The firmware may be
+listening on `UART4_RX` and simply waiting to be addressed.
 
-**3 — Correlate with the module link.** If both ports speak, capture them together.
-A command whose framing appears on both is strong evidence of a shared internal
-protocol, which would let findings from one transfer directly to the other.
+**2 — Triage with a multimeter.** Measure DC volts on pad 2 (PB0) against pad 1, with
+the board running:
+
+| Reading | Interpretation |
+|---|---|
+| ~3.3 V steady | Configured as UART TX, idling high. Alive but quiet — proceed to step 3 |
+| ~0 V | Driven low; likely a GPIO output, not UART |
+| Floating, unstable ~0.5–2 V | High-impedance input; UART4 probably never initialised |
+
+**3 — Poke it.** With no output to scan against the baud rate is unknown, so sweep
+baud and payload together:
+
+```
+tools/recon/uart_poke.py
+```
+
+Adapter TX goes on **pad 3** (PB1, an MCU input — safe to drive). Never on pad 2,
+which the MCU drives itself. The tool tries line endings, `AT`, `?`, `help`,
+`version`, Ctrl-C, a Tuya heartbeat frame and `ENQ` across eight rates, and reports
+anything that answers. Add your own with `--probe`.
+
+**4 — Correlate with the module link.** If the port does answer, capture it alongside
+the module link. A framing that appears on both is strong evidence of a shared
+internal protocol, letting findings transfer between them.
+
+If step 3 is also silent and step 2 showed a floating or low pin, UART4 is not
+initialised in production firmware. Track C is then dead and the module link (Track B
+groundwork) is the way forward — nothing else is affected.
 
 ## Findings
 
@@ -99,7 +123,8 @@ protocol, which would let findings from one transfer directly to the other.
 |---|---|
 | VDD pad rail | **3.3 V**, live output |
 | Logic level | **3.3 V, not 5 V tolerant** (datasheet: *"TTa: 3.3V Standard IO"*) |
-| Baud rate | *pending* |
-| Output at boot | *pending* |
-| Responds to input | *pending* |
+| Output at boot | **None** at 115200, 9600, 57600, 38400, 19200, 921600, 230400, 74880 |
+| PB0 idle voltage | *pending — see triage table above* |
+| Responds to input | *pending — `uart_poke.py`* |
+| Baud rate | *unknown; no output to scan against* |
 | Framing | *pending* |
