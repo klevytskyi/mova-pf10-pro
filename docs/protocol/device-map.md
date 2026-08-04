@@ -152,6 +152,45 @@ not fit a simple UTC-vs-local offset of 10800 s. Either the MCU keeps its own cl
 independently, or these events carry a recorded rather than live time. Worth
 resolving before an integration trusts them.
 
+## Validated live via the simulator
+
+Weighing service, proven end to end:
+
+| Step | `4/1` |
+|---|---|
+| Bowl placed on the load cell | 16 g |
+| `down action 6 1 1 0` (tare) | **0 g** |
+| Dispense 1 portion | **5 g** |
+
+Tare and bowl weight are both confirmed, and `properties_changed 4 1 5` arrives
+unprompted — that is the live sensor an integration binds to.
+
+### The MCU retries unacknowledged pushes in a hot loop
+
+With no module answering, one `properties_changed` was retransmitted **354 times in
+6 seconds**. Replacement firmware must answer `ok` promptly or the MCU floods the
+link. This is not visible in stock captures because the real module always answers.
+
+### Per-day schedules work, though the app cannot set them
+
+Writing `3/6` with a non-`FF` day byte is accepted and reads straight back:
+
+```
+down set_properties 3 6 "1F08000201"
+result 3 6 0
+3/6 -> "1F08000201"
+```
+
+The app offers no per-day scheduling at all, so **an integration can expose a feature
+the official app cannot**. Confirmed *stored*; whether the mask is honoured when a
+schedule fires still needs a scheduled feed to come around.
+
+### Delivery undershoots the configured portion
+
+Three portions at `3/5 = 5 g` added **9 g**, not 15 g. Nominal portion size is a
+setting, not a measurement — an integration should treat `4/1` as truth and portion
+count as intent.
+
 ## Complete property enumeration
 
 Swept siid 1–9 × piid 1–12 with the simulator, recording which return code `0`
@@ -171,8 +210,8 @@ versus `-4003`. **19 properties exist; siid 7, 8 and 9 have none.**
 | **3/5** | `5` | **Portion size in grams** |
 | **3/6** | `""` | **Schedule list** |
 | **4/1** | `0` | **Bowl weight, grams** |
-| 4/2 | `0` | Since-boot counter — read 66 before a power cycle, 0 after |
-| 4/3 | `0` | Since-boot counter — read 3 before, 0 after |
+| 4/2 | `0` | **Unexplained.** Read 2 after two feeds, then 40 after a third — matching neither portions (3) nor grams delivered (9). Was 66 before a power cycle, so it does reset at boot |
+| **4/3** | `0` | **Feed counter since boot** — confirmed stepping 2 → 3 across one feed |
 | 4/4 | *(empty)* | unknown |
 | 5/1, **5/2**, 5/3 | *(empty)* | Feed records; **5/2 = portions in last dispense** |
 | 6/1 | *(empty)* | Weighing service |
@@ -254,3 +293,10 @@ Worth recording so they are not re-investigated:
 - `4/2`, `4/3`, `4/4` — seen exactly once, during the motor-stall capture, and not
   reproduced by a normal feed. Needs another sighting before any interpretation
 - Child lock, if this model exposes it at all
+- **`4/2`** — the one property whose behaviour actively contradicts every reading tried
+- **Battery state.** The feeder runs 2S2P AA cells as backup and the app shows their
+  charge, so a property must carry it — none of siid 1–6 obviously does. Feed a lab
+  supply into the battery input and sweep the voltage while watching for a
+  `properties_changed` that tracks it. That would also reveal whether the MCU reports
+  a percentage, a raw voltage, or a coarse level.
+- Whether a per-day schedule mask is **honoured** when it fires, not merely stored
