@@ -131,13 +131,15 @@ Not competitors — evaluate in order of decreasing reach.
   BLE data communication. If a GATT control service exists, that is still a
   no-hardware-mod path and HA speaks BLE natively. Needs a phone scan next to the
   feeder.
-- **Track B — reflash the module, keep the stock MCU. ACTIVE.** The link is decoded
-  and **OpenBeken is flashed onto unit B's module** (2026-08-05, device-side SHA256
-  verified). What remains is implementing the module half of the MIoT serial
-  protocol in `drv_miotMCU`. Requires opening each unit; immune to vendor changes.
-  **Back up the stock flash first** — see `docs/hardware/flashing.md`, which also
-  covers the two traps that cost a day: the board's ~25 s power hold-up, and the
-  boot-header flash-config mismatch that makes the loader refuse OpenBeken's image.
+- **Track B — reflash the module, keep the stock MCU. ACTIVE, and proven.** OpenBeken
+  runs on unit B and relays MIoT commands to the stock MCU over the remapped UART; a
+  property read issued over HTTP came back answered. What remains is fleshing out
+  `drv_miotMCU` and the HA integration. Requires opening each unit; immune to vendor
+  changes. **Back up the stock flash first** — see `docs/hardware/flashing.md`, which
+  covers the three traps that cost a day: the board's ~25 s power hold-up, building
+  the image for the module's *actual* flash chip (a mismatched one writes, verifies
+  and then boots to silence), and needing `--clean-build` or the SDK repackages a
+  stale binary.
 - **~~Track C — the `上位机1` factory-test port~~. CLOSED.** Traced to a dedicated
   UART4 (`GND / PB0 / PB1 / VDD`), which would have been the least invasive route.
   But UART4 is **not initialised in production firmware**: both pins float at ~0.5 V
