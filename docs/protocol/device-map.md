@@ -142,6 +142,7 @@ tell a remote command apart from someone pressing the button:
 | Value | Trigger |
 |---|---|
 | `2` | App / cloud dispense |
+| **`3`** | **Device's own schedule firing** — confirmed by writing a schedule and watching it fire |
 | `4` | Manual `S1` button press |
 
 Portion count confirmed across dispense captures: requesting 1 and 3 produced 1 and 3.
@@ -182,8 +183,37 @@ result 3 6 0
 ```
 
 The app offers no per-day scheduling at all, so **an integration can expose a feature
-the official app cannot**. Confirmed *stored*; whether the mask is honoured when a
-schedule fires still needs a scheduled feed to come around.
+the official app cannot**.
+
+**The mask is honoured, not merely stored — confirmed.** A schedule written with
+`days = 0x00` and a time three minutes out did **not** fire, while identical
+schedules with `days = 0xFF` fired reliably. Note the strict reading: this proves a
+mask can suppress a schedule. The bit-to-weekday mapping is still unknown, since
+`0x00` and `0xFF` alone say nothing about bit order, and a single-bit probe is still
+needed to establish it.
+
+### Schedules fire on UTC, not local time
+
+Confirmed by experiment: a schedule written as `20:12` fired when real UTC was
+20:12, with the module configured for UTC+3. **Anything writing schedules must
+convert local time to UTC first**, or feeds land hours out.
+
+### Event timestamps are NOT the wall clock
+
+The same feed was stamped `1785949920` = **17:12 UTC**, three hours behind the real
+20:12 — exactly the configured offset. So the MCU subtracts the timezone offset when
+stamping events while evaluating schedules against the raw epoch. This resolves the
+open question noted earlier about event times running "~2.7 hours behind".
+
+**Do not trust `event_occured` timestamps for wall-clock time.** Use the moment the
+event arrived instead; it is accurate to well under a second.
+
+### At least 10 schedule slots
+
+Ten records were written and read back byte-identical, against the three the app
+allows. The real ceiling was not found: a 10-record write is 126 characters, and
+`drv_miotMCU`'s own line buffer is 128 bytes. MIoT permits 512, so the buffer is the
+limit worth raising before probing further.
 
 ### Battery charge is `3/1`
 
