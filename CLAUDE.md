@@ -21,18 +21,20 @@ MCU. Verified on hardware: an HTTP request to the module produced
 `result 2 1 0 1  4 1 0 0  3 5 0 5` from the MCU -- device fault normal, bowl 0 g,
 portion 5 g. No cloud involved.
 
-The driver is still a skeleton: it queues a line and answers `get_down`, but has no
-property-to-channel mapping, no housekeeping replies, and does not yet start
-automatically at boot. `custom_components/` is an empty placeholder. Tracks A and C
+The driver starts automatically at boot from an `autoexec.bat` in the module's
+LittleFS (`device/autoexec.bat` in the `drv-miot-mcu` repo, uploaded with
+`curl -X POST --data-binary @autoexec.bat http://<device>/api/lfs/autoexec.bat`).
+It is still a skeleton, though: it queues a line and answers `get_down`, but has no
+property-to-channel mapping and no housekeeping replies. `custom_components/` is an empty placeholder. Tracks A and C
 are closed; Track B is the active path.
 
 Unit A is untouched. **Unit B's module was restored to stock mid-investigation as a
 control and then re-flashed**, so the stock image is proven restorable from
 `~/mova-flash-backup/` -- see `docs/hardware/flashing.md`.
 
-Next steps: make `startDriver MiotMCU` persist across boots, map properties to
-channels with explicit `CHANNEL_SetType`, answer the housekeeping commands, then MQTT
-autodiscovery into Home Assistant.
+Next steps: map properties to channels (`setChannelType` per channel — the default
+type is silently never published *and* never discovered), answer the housekeeping
+commands, then MQTT autodiscovery into Home Assistant.
 
 ## Hardware facts
 
