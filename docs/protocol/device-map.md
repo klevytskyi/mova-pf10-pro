@@ -246,7 +246,7 @@ versus `-4003`. **19 properties exist; siid 7, 8 and 9 have none.**
 | **3/6** | `""` | **Schedule list** |
 | **4/1** | `0` | **Bowl weight, grams** |
 | 4/2 | `0` | **Unexplained.** Read 2 after two feeds, then 40 after a third — matching neither portions (3) nor grams delivered (9). Was 66 before a power cycle, so it does reset at boot |
-| **4/3** | `0` | **Feed counter since boot** — confirmed stepping 2 → 3 across one feed |
+| **4/3** | `0` | **Feed counter, but not of every dispense.** Confirmed stepping 2 → 3 across one feed with food loaded. However a dispense of 1 portion issued **with the hopper empty** left it at 0 while `5/2` went to 1 and a full `event_occured 5 1` fired — so it appears to count food actually delivered, not dispense commands. Do not use it as a command counter |
 | 4/4 | *(empty)* | unknown |
 | 5/1, **5/2**, 5/3 | *(empty)* | Feed records; **5/2 = portions in last dispense** |
 | 6/1 | *(empty)* | Weighing service |
@@ -336,4 +336,5 @@ Everything an integration needs is confirmed. These are the remainder, none bloc
   seen on the wire.
 
 Resolved since this list was first written: the day bitmask (accepted by firmware),
-`3/1` (battery percent), `4/3` (feed counter since boot).
+`3/1` (battery percent), `4/3` (feed counter — but see the caveat above: it did
+not move for a dispense into an empty hopper).
