@@ -272,6 +272,27 @@ specifies QIO, which is unproven on this module's internal flash, whereas the st
 block is empirically known to boot *this* board. Copy bytes `0x0C`–`0x5F` from a
 stock dump, recompute the flashcfg CRC32 at `0x60`, and change nothing else.
 
+#### ⚠️ There are TWO boot headers — patch both
+
+A whole-flash image contains one at `0x0` (boot2) and another at `0x10000` (the
+firmware), each with its own `FCFG` block. **Bouffalo's checker only scans the first
+128 bytes**, so an image whose second header is still wrong passes validation, writes
+cleanly, verifies by SHA256 — and then produces a board that boots boot2 and goes
+silent. No console output, no Wi-Fi AP, MCU polling unanswered. It looks exactly like
+a dead module.
+
+Confirmed the failure this way, then confirmed the fix against stock:
+
+| Image | header `0x0` | header `0x10000` |
+|---|---|---|
+| Stock Dreame (works) | `0x10` single-line, `0xff` | `0x10` single-line, `0xff` |
+| OpenBeken as built | `0x04` QIO, `0xef` | `0x04` QIO, `0xef` |
+| First patch attempt | `0x10` ✅ | `0x04` ❌ — booted, then silent |
+
+Stock uses single-line at *both* stages, which is the strongest evidence that this
+module's flash should not be driven in quad mode at all. A correct patch changes
+**22 bytes** and leaves the file size identical.
+
 Patching is safe because **both** images set `crc_ignore = 1` and `hash_ignore = 1`
 in `bootCfg` (`0x00033300`) and store `0xdeadbeef` as the whole-header CRC at
 `0xAC` — the BootROM does not check it, so it does not need recomputing. Verify that

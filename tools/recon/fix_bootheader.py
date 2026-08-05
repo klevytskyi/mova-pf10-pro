@@ -65,46 +65,68 @@ print(f"conf for {FLASH_ID}: cfg offset={off} len={cfg_len} "
 raw = bytearray(open(SRC, "rb").read())
 print(f"image {os.path.basename(SRC)}: {len(raw)} bytes")
 
+if DONOR:
+    draw = open(DONOR, "rb").read(0x100)
+    if draw[0:4] != b"BFNP" or draw[8:12] != b"FCFG":
+        sys.exit(f"donor {DONOR} has no BL602 boot header")
+    donor_cfg = bytearray(draw[off:off+cfg_len])
+    print(f"donor flash config from {os.path.basename(DONOR)}: "
+          f"ioMode=0x{donor_cfg[0]:02x} mfg=0x{donor_cfg[13]:02x}")
+
+# Scan the WHOLE image, not just the first header. A BL602 whole-flash image
+# carries at least two: boot2 at 0x0 and the firmware at its partition offset
+# (0x10000 here), each with its own FCFG block. The firmware header is what
+# reprograms the flash controller once boot2 hands over, so leaving it on the
+# wrong chip/bus mode gives a board that boots boot2 and then goes silent --
+# no console, no AP. Bouffalo's own checker only looks at the first 128 bytes,
+# so it will happily pass an image whose second header is still wrong.
 patched = 0
+seen = 0
 i = 0
-while i < 128:
-    if raw[i:i+4] == bflb_utils.int_to_4bytearray_l(MAGIC) and \
-       raw[i+8:i+12] == bflb_utils.int_to_4bytearray_l(FLASH_MAGIC):
-        print(f"boot header at 0x{i:x}")
+while True:
+    i = raw.find(b"BFNP", i)
+    if i < 0:
+        break
+    if raw[i+8:i+12] != bflb_utils.int_to_4bytearray_l(FLASH_MAGIC):
+        i += 4
+        continue          # 'BFNP' bytes without an FCFG block -- not a header
+    seen += 1
+    print(f"boot header at 0x{i:x}")
 
-        if DONOR:
-            draw = open(DONOR, "rb").read(0x100)
-            if draw[0:4] != b"BFNP" or draw[8:12] != b"FCFG":
-                sys.exit(f"donor {DONOR} has no BL602 boot header")
-            new = bytearray(draw[off:off+cfg_len])
-            print(f"  using donor flash config from {os.path.basename(DONOR)} "
-                  f"(ioMode=0x{new[0]:02x}, mfg=0x{new[13]:02x})")
-        else:
-            new = bytearray(data)
-            # the checker copies these two bytes out of the image rather than
-            # the conf, so they are image-owned -- preserve them exactly.
-            new[2:4] = raw[i+14:i+16]
+    if DONOR:
+        new = bytearray(donor_cfg)
+    else:
+        new = bytearray(data)
+        # the checker copies these two bytes out of the image rather than
+        # the conf, so they are image-owned -- preserve them exactly.
+        new[2:4] = raw[i+14:i+16]
 
-        old = bytes(raw[i+off:i+off+cfg_len])
-        if bytes(new) == old:
-            print("  flash config already correct, nothing to do")
-        else:
-            diff = sum(1 for a, b in zip(old, bytes(new)) if a != b)
-            print(f"  replacing flash config ({diff}/{cfg_len} bytes differ)")
-            print(f"    old: {old[:16].hex()} ...")
-            print(f"    new: {bytes(new)[:16].hex()} ...")
-            raw[i+off:i+off+cfg_len] = new
+    bc = int.from_bytes(raw[i+0x74:i+0x78], "little")
+    if not (bc >> 16) & 1:
+        print(f"  !! crc_ignore is CLEAR (bootCfg=0x{bc:08x}) -- this header's "
+              f"CRC32 at 0x{i+crc_off:x} is enforced and is NOT recomputed here")
 
-            crc = bflb_utils.get_crc32_bytearray(raw[i+off:i+off+cfg_len])
-            print(f"    flashcfg crc32 @0x{i+flash_crc_off:x}: "
-                  f"{bytes(raw[i+flash_crc_off:i+flash_crc_off+4]).hex()}"
-                  f" -> {bytes(crc).hex()}")
-            raw[i+flash_crc_off:i+flash_crc_off+4] = crc
-            patched += 1
+    old = bytes(raw[i+off:i+off+cfg_len])
+    if bytes(new) == old:
+        print("  flash config already correct, nothing to do")
+    else:
+        diff = sum(1 for a, b in zip(old, bytes(new)) if a != b)
+        print(f"  replacing flash config ({diff}/{cfg_len} bytes differ)")
+        print(f"    old: ioMode=0x{old[0]:02x} mfg=0x{old[13]:02x}  {old[:16].hex()} ...")
+        print(f"    new: ioMode=0x{new[0]:02x} mfg=0x{new[13]:02x}  {bytes(new)[:16].hex()} ...")
+        raw[i+off:i+off+cfg_len] = new
+
+        crc = bflb_utils.get_crc32_bytearray(raw[i+off:i+off+cfg_len])
+        print(f"    flashcfg crc32 @0x{i+flash_crc_off:x}: "
+              f"{bytes(raw[i+flash_crc_off:i+flash_crc_off+4]).hex()}"
+              f" -> {bytes(crc).hex()}")
+        raw[i+flash_crc_off:i+flash_crc_off+4] = crc
+        patched += 1
     i += 4
 
-if patched == 0:
-    print("!! no boot header patched -- image layout not as expected")
+print(f"\n{seen} boot header(s) found, {patched} patched")
+if seen == 0:
+    print("!! no boot header found -- image layout not as expected")
 
 open(DST, "wb").write(raw)
 print(f"wrote {DST} ({len(raw)} bytes)")
