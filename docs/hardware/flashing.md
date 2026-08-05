@@ -21,7 +21,7 @@ drives them, so there is no bus contention, unlike the data lines on pads 9 and 
 
 | Module pad | Signal | Connect to |
 |---|---|---|
-| 2 | GPIO8 — boot select | 3.3 V **through a 10 kΩ resistor** |
+| 2 | GPIO8 — boot select | 3.3 V through **≤1 kΩ** — see the warning below |
 | 6 | UART0_RX (GPIO7) | adapter **TX** |
 | 7 | UART0_TX (GPIO16) | adapter **RX** |
 | 8 or 14 | GND | adapter GND |
@@ -34,6 +34,28 @@ pad 6 is a module input and nothing else drives it.
 ## Entering download mode
 
 BL602 samples GPIO8 at reset: high means "boot from external UART".
+
+### ⚠️ 10 kΩ is too weak — use 1 kΩ or less
+
+GPIO8 has an **internal 10 K pull-down** (module datasheet, Table 1). A 10 kΩ
+external pull-up forms a 50/50 divider and leaves the pin at **1.65 V**, below
+BL602's ~2.3 V logic-high threshold — so the module boots from flash and every
+attempt fails with `ack is not ok`, looking exactly like a wiring fault.
+
+| External pull-up | GPIO8 settles at | Boots into |
+|---|---|---|
+| 10 kΩ | 1.65 V | flash ❌ |
+| **1 kΩ** | **3.0 V** | ROM ✓ |
+| 470 Ω | 3.15 V | ROM ✓ |
+| direct to 3.3 V | 3.3 V | ROM ✓ |
+
+Confirmed the hard way: a ~500 Ω path worked, and swapping to 10 kΩ silently
+stopped the module entering download mode.
+
+A useful sanity check that needs no multimeter — **listen on the MCU link while the
+board runs**. If the module is parked in ROM it answers nothing and the MCU escalates
+into its retransmission hot loop; if it booted from flash the link stays at a calm
+5 Hz. Calm traffic means GPIO8 was not high.
 
 **Power-cycle the board rather than pulsing pad 3.** Pad 3 is RESET and *is* wired to
 the MCU, which drives it — pulling it low with an adapter would fight the MCU's
