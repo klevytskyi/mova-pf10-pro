@@ -339,6 +339,11 @@ failed attempt still leaves the helper stub resident, and the next run dies with
 > power cycle and the new firmware never runs. Desolder or unclip the pad 2 wire,
 > then power-cycle — remembering the ~25 s hold-up — and the module boots OpenBeken.
 >
+> **The ROM does not time out.** Measured: with GPIO8 held high and nothing
+> handshaking it, the module was still answering the loader 40 s after power-on and
+> never fell through to flash. So there is no "just wait a bit" shortcut — the
+> pull-up has to come off physically before the firmware can run.
+>
 > Convenient while iterating, though: leave it fitted and every power cycle drops
 > straight back into a flashable state.
 
