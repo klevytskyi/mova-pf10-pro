@@ -360,6 +360,18 @@ for the wrong flash chip writes and SHA256-verifies perfectly and still never ru
 Info:MAIN:Time 60, idle 1197/s, free 106192, MQTT 0(0), bWifi 0, secondsWithNoPing -1, socks 2/21
 ```
 
+> #### ⚠️ A boot capture contains your Wi-Fi password in cleartext
+>
+> Once associated, OpenBeken logs the credentials it used:
+>
+> ```
+> ssid: <yours>, passphr: <your password in plaintext>, band: 0, chan: 1, ...
+> ```
+>
+> It also prints the module MAC and the AP's BSSID. **Never commit a boot capture**,
+> and scrub `passphr:` before sharing one in an issue. The same applies to any
+> console log taken across a Wi-Fi connect, not just the first one.
+
 Capture from power-on to catch the boot messages — `tools/recon/bootcap.py`, or read
 pad 7 directly. A successful boot shows the AP coming up:
 

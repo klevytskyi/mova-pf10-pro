@@ -15,18 +15,24 @@ Two physical units are involved:
 - **Unit B — torn down.** The modification target. Board is out of the case and
   accessible.
 
-Status: **protocol decoded; OpenBeken is running on unit B's module** (2026-08-05).
-It boots, raises its AP at `192.168.4.1`, and has `drv_miotMCU` compiled in — but the
-driver is still a skeleton (line framer and poll loop exist, property→channel mapping
-does not), and it has not been started on the device yet. `custom_components/` is an
-empty placeholder. Tracks A and C are closed; Track B is the active path.
+Status: **working local control on unit B, end to end** (2026-08-05). OpenBeken runs
+on the module, joined to Wi-Fi, and `drv_miotMCU` relays MIoT commands to the stock
+MCU. Verified on hardware: an HTTP request to the module produced
+`result 2 1 0 1  4 1 0 0  3 5 0 5` from the MCU -- device fault normal, bowl 0 g,
+portion 5 g. No cloud involved.
+
+The driver is still a skeleton: it queues a line and answers `get_down`, but has no
+property-to-channel mapping, no housekeeping replies, and does not yet start
+automatically at boot. `custom_components/` is an empty placeholder. Tracks A and C
+are closed; Track B is the active path.
 
 Unit A is untouched. **Unit B's module was restored to stock mid-investigation as a
 control and then re-flashed**, so the stock image is proven restorable from
-`~/mova-flash-backup/` — see `docs/hardware/flashing.md`.
+`~/mova-flash-backup/` -- see `docs/hardware/flashing.md`.
 
-Next steps: provision Wi-Fi via the AP, then `SetFlag 26 1` + `startDriver MiotMCU`,
-then implement property→channel mapping.
+Next steps: make `startDriver MiotMCU` persist across boots, map properties to
+channels with explicit `CHANNEL_SetType`, answer the housekeeping commands, then MQTT
+autodiscovery into Home Assistant.
 
 ## Hardware facts
 
