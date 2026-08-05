@@ -170,15 +170,22 @@ firmware must drive these too, or the feeder may conclude it is permanently offl
 
 ## Entering flash mode
 
-Standard BL602 ROM downloader procedure:
+The standard BL602 ROM downloader procedure, **as adjusted for this board** — see
+[`flashing.md`](flashing.md) for the reasoning and the verified command lines.
 
-1. Pull **pin 2 (GPIO8) high** to 3.3 V
-2. Pulse **pin 3 (RESET)** low, then release
-3. Release GPIO8
-4. Connect to **UART0** — module pin 7 (TX) → adapter RX, module pin 6 (RX) →
-   adapter TX, common ground on pin 8
-5. Flash at **2000000 baud** with `bflb-mcu-tool` (PyPI), `blflash` (Rust), or
-   Bouffalo BLDevCube
+1. Pull **pin 2 (GPIO8) high** to 3.3 V through a resistor. 10 kΩ works; 1 kΩ
+   measures 3.0 V at the pad and also works.
+2. Connect to **UART0** — module pin 7 (TX) → adapter RX, module pin 6 (RX) →
+   adapter TX, common ground on pin 8. 3.3 V logic.
+3. **Power-cycle the board and wait ≥30 s in the off state.** Do *not* pulse pin 3:
+   RESET is wired to the N32G435, which drives it, so an adapter would be fighting
+   the MCU. And the board keeps running for ~25 s after power is cut — a shorter
+   cycle never resets the module, so GPIO8 is never sampled and the attempt fails
+   in a way that mimics a wiring fault.
+4. Flash at **115200 baud** with `bflb-mcu-tool` (PyPI). The prebuilt OpenBeken
+   image needs its boot-header flash config patched first or the loader refuses
+   it — this module's flash is a Zbit ZB25Q16B (jedec `5e4015`) driven in
+   single-line mode, where OpenBeken's header assumes Winbond in QIO.
 
 **Back up the original 2 MB flash image before writing anything.** It is the only
 route back to stock, and no public copy exists.

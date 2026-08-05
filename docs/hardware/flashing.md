@@ -33,39 +33,64 @@ pad 6 is a module input and nothing else drives it.
 
 ## Entering download mode
 
-BL602 samples GPIO8 at reset: high means "boot from external UART".
-
-### ⚠️ 10 kΩ is too weak — use 1 kΩ or less
-
-GPIO8 has an **internal 10 K pull-down** (module datasheet, Table 1). A 10 kΩ
-external pull-up forms a 50/50 divider and leaves the pin at **1.65 V**, below
-BL602's ~2.3 V logic-high threshold — so the module boots from flash and every
-attempt fails with `ack is not ok`, looking exactly like a wiring fault.
-
-| External pull-up | GPIO8 settles at | Boots into |
-|---|---|---|
-| 10 kΩ | 1.65 V | flash ❌ |
-| **1 kΩ** | **3.0 V** | ROM ✓ |
-| 470 Ω | 3.15 V | ROM ✓ |
-| direct to 3.3 V | 3.3 V | ROM ✓ |
-
-Confirmed the hard way: a ~500 Ω path worked, and swapping to 10 kΩ silently
-stopped the module entering download mode.
-
-A useful sanity check that needs no multimeter — **listen on the MCU link while the
-board runs**. If the module is parked in ROM it answers nothing and the MCU escalates
-into its retransmission hot loop; if it booted from flash the link stays at a calm
-5 Hz. Calm traffic means GPIO8 was not high.
+BL602 samples GPIO8 **only at reset**: high means "boot from external UART". That
+one word — *only* — is where all the time went on this board. See the warning below.
 
 **Power-cycle the board rather than pulsing pad 3.** Pad 3 is RESET and *is* wired to
 the MCU, which drives it — pulling it low with an adapter would fight the MCU's
 driver, exactly the contention problem to avoid. Cycling board power achieves the
 same thing with nothing in opposition.
 
-1. Wire GPIO8 (pad 2) to 3.3 V through 10 kΩ, leaving it held high.
-2. Power the board off, then on.
+1. Wire GPIO8 (pad 2) to 3.3 V through a resistor. **10 kΩ works** (measured: two
+   full dumps taken through one); 1 kΩ measures 3.0 V at the pad and also works.
+2. Power the board off, **wait at least 30 seconds**, then on.
 3. The module boots into the ROM downloader instead of its firmware. The MCU will
    keep polling `get_down` and get no answer — harmless.
+
+### ⚠️ The board runs for ~25 seconds after you cut power
+
+This is the failure mode that costs hours, because it perfectly imitates a wiring or
+resistor fault. A power cycle shorter than the hold-up time never resets the module,
+so **GPIO8 is never sampled and its voltage is irrelevant.** Every attempt fails with
+`ack is not ok`.
+
+Measured on this unit by capturing the MCU link across a switched power cut:
+
+```
+   1.0  B pad10 (MCU TX)   45  DATA: get_down get_down get_down ...   <- power cut here
+  ...                                                                     traffic continues
+  28.1  B pad10 (MCU TX)   36  DATA: ...0.@.(8   .  @  00(  `        <- brownout garbage
+  29.1  B pad10 (MCU TX)    0  SILENT                                 <- actually dead
+```
+
+**Observation:** ~26 s of normal 5 Hz polling after the switch reported `off`, then a
+burst of framing garbage, then silence. **Inference:** the module only resets at the
+end of that window. Immediately afterwards, with the *same* 1 kΩ fitted that had been
+failing all morning, the ROM answered on the first attempt.
+
+The hold-up source was not isolated — candidates are board bulk capacitance, the
+switched outlet's own turn-off delay, and anything wired into the battery slot. It
+does not matter which; **wait for silence on the MCU link, or wait 30 s, before
+assuming the module has reset.**
+
+### Diagnosing boot state from the MCU link — with one caveat
+
+Listening on pad 10 while the board runs is a handy no-multimeter check, but it is
+weaker than it first appears:
+
+- **Calm ~5 Hz `get_down` proves nothing at idle.** The MCU polls at 5 Hz whether or
+  not anything answers, and pad 10 carries only the MCU's own transmissions — the
+  module's replies are on pad 9. An earlier note in this repo claimed calm traffic
+  meant "booted from flash"; that is wrong at idle and it sent this investigation
+  down a blind alley.
+- **Silence does mean the board is unpowered**, and that is the genuinely useful
+  signal: it is how you know the power cycle has actually landed.
+- The retransmission hot loop (>20 lines/s) only appears when the MCU has a *push*
+  pending and nothing acks it, not during idle polling.
+
+`tools/recon/powercycle_probe.py` watches both adapters at once and labels each
+second as `SILENT` / `ALL 0x00` / `DATA`, which is enough to tell "unpowered" from
+"running" from "line shorted to ground" without a meter.
 
 ## Reading the image — verified procedure
 
@@ -209,6 +234,92 @@ cmp -l original.bin redacted.bin | wc -l      # expect only the redacted byte co
 
 Only after a verified backup exists. OpenBeken's build matrix covers BL602/TG7100C —
 see [`module-x-c13sg.md`](module-x-c13sg.md) for why ESPHome and LibreTiny cannot.
+
+### The stock OpenBeken image is refused: wrong flash chip in the boot header
+
+```
+flashcfg does not match firstly / again
+ErrorCode: 0040, ErrorMsg: BFLB FLASH CFG NOT FIT WITH BOOTHEADER
+```
+
+**Nothing is erased when this fires** — the loader validates before programming, so
+the module is untouched and this is safe to hit.
+
+A BL602 image begins with a boot header (`BFNP` magic at `0x0`) containing an `FCFG`
+block that tells the BootROM how to drive the SPI flash. The loader compares that
+block against the chip it actually found and refuses on mismatch. Byte 13 of the
+block is the JEDEC manufacturer ID, and the comparison has one escape clause:
+
+```python
+if data != flash_cfg:
+    if flash_cfg[13:14] != b"\xff" and flash_cfg[13:14] != b"\x00":
+        return False        # 0xff / 0x00 act as a wildcard
+```
+
+| Image | `flashCfg[13]` | `ioMode` | Loader verdict |
+|---|---|---|---|
+| Stock Dreame | `0xff` wildcard | `0x10` — **single-line SPI** | accepted |
+| OpenBeken BL602 | `0xef` **Winbond** | `0x04` — **QIO** | rejected |
+| This module's flash | `0x5e` **Zbit ZB25Q16B**, jedec `5e4015` | | |
+
+Two separate mismatches, then: manufacturer *and* bus mode. OpenBeken's prebuilt
+BL602 header assumes a Winbond part in quad mode; this module has a Zbit part that
+stock firmware drives in single-line mode.
+
+**The fix is to graft the stock image's `FCFG` block into the OpenBeken image.**
+Prefer it over Bouffalo's own `ZB25Q16B_5e4015.conf` table entry: the table
+specifies QIO, which is unproven on this module's internal flash, whereas the stock
+block is empirically known to boot *this* board. Copy bytes `0x0C`–`0x5F` from a
+stock dump, recompute the flashcfg CRC32 at `0x60`, and change nothing else.
+
+Patching is safe because **both** images set `crc_ignore = 1` and `hash_ignore = 1`
+in `bootCfg` (`0x00033300`) and store `0xdeadbeef` as the whole-header CRC at
+`0xAC` — the BootROM does not check it, so it does not need recomputing. Verify that
+for yourself on any new image rather than assuming it.
+
+`tools/recon/fix_bootheader.py` does the graft and then re-runs the loader's own
+`flash_bootheader_config_check` against the result, so acceptance is proven before
+the write; `tools/recon/inspect_bootheader.py` dumps a header and reports whether its
+CRC is enforced. A correct patch touches only 11 bytes and leaves the size identical.
+
+```bash
+DONOR=xc13sg-dump1.bin ./tools/recon/fix_bootheader.py OpenBL602_whole_flash.bin patched.bin
+```
+
+### The write — verified procedure
+
+Same wiring as the read. Takes about 50 seconds; only the ~457 KB of non-erased
+payload is actually transferred, not the full 2 MB.
+
+```bash
+./blvenv/bin/python blread.py --chipname=bl602 --interface=uart \
+  --port=/dev/cu.usbserial-XXXX --baudrate=115200 \
+  --flash --write --addr=0x0 --file=patched.bin
+```
+
+Note `--addr` for writes, where reads take `--start`/`--end`.
+
+A healthy run ends by reading the flash back in XIP mode and comparing hashes on
+both sides — trust this over the progress bar:
+
+```
+sha256 caled by host: 44f14e62cfe8048e58d5da0540b9c13b75bf1c429d3cdc396968cde32546703b
+sha256 caled by dev:  44f14e62cfe8048e58d5da0540b9c13b75bf1c429d3cdc396968cde32546703b
+verification succeeded / program finished / [All Successful]
+```
+
+Power-cycle properly between *every* loader invocation, including a failed one — a
+failed attempt still leaves the helper stub resident, and the next run dies with
+`BFLB LOAD HELP BIN FAIL`.
+
+> ### ⚠️ Remove the GPIO8 pull-up before the first real boot
+>
+> With the pull-up still fitted the module re-enters the ROM downloader on every
+> power cycle and the new firmware never runs. Desolder or unclip the pad 2 wire,
+> then power-cycle — remembering the ~25 s hold-up — and the module boots OpenBeken.
+>
+> Convenient while iterating, though: leave it fitted and every power cycle drops
+> straight back into a flashable state.
 
 Replacement firmware has to implement the **module half of the MIoT serial protocol**:
 answer the MCU's `get_down` polls, issue `down` commands when Home Assistant asks for

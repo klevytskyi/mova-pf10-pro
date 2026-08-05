@@ -15,9 +15,13 @@ Two physical units are involved:
 - **Unit B — torn down.** The modification target. Board is out of the case and
   accessible.
 
-Status: **protocol decoded, no integration code yet.** Everything in
-`custom_components/` and `openbeken/` is an empty placeholder. Tracks A and C are
-closed; Track B is the active path.
+Status: **protocol decoded; OpenBeken flashed on unit B's module.** `drv_miotMCU`
+lives in its own repository (`drv-miot-mcu`) and is still a skeleton — the line
+framer and poll loop exist, property→channel mapping does not. `custom_components/`
+is an empty placeholder. Tracks A and C are closed; Track B is the active path.
+
+Next physical step: **the GPIO8 pull-up on pad 2 must come off** before the module
+will boot the new firmware instead of the ROM downloader.
 
 ## Hardware facts
 
@@ -116,10 +120,13 @@ Not competitors — evaluate in order of decreasing reach.
   BLE data communication. If a GATT control service exists, that is still a
   no-hardware-mod path and HA speaks BLE natively. Needs a phone scan next to the
   feeder.
-- **Track B — reflash the module, keep the stock MCU. ACTIVE.** The link is decoded;
-  what remains is putting OpenBeken on the TG7100C and implementing the module half
-  of the MIoT serial protocol. Requires opening each unit; immune to vendor changes.
-  **Back up the stock flash first** — see `docs/hardware/flashing.md`.
+- **Track B — reflash the module, keep the stock MCU. ACTIVE.** The link is decoded
+  and **OpenBeken is flashed onto unit B's module** (2026-08-05, device-side SHA256
+  verified). What remains is implementing the module half of the MIoT serial
+  protocol in `drv_miotMCU`. Requires opening each unit; immune to vendor changes.
+  **Back up the stock flash first** — see `docs/hardware/flashing.md`, which also
+  covers the two traps that cost a day: the board's ~25 s power hold-up, and the
+  boot-header flash-config mismatch that makes the loader refuse OpenBeken's image.
 - **~~Track C — the `上位机1` factory-test port~~. CLOSED.** Traced to a dedicated
   UART4 (`GND / PB0 / PB1 / VDD`), which would have been the least invasive route.
   But UART4 is **not initialised in production firmware**: both pins float at ~0.5 V
