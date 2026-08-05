@@ -266,32 +266,47 @@ Two separate mismatches, then: manufacturer *and* bus mode. OpenBeken's prebuilt
 BL602 header assumes a Winbond part in quad mode; this module has a Zbit part that
 stock firmware drives in single-line mode.
 
-**The fix is to graft the stock image's `FCFG` block into the OpenBeken image.**
-Prefer it over Bouffalo's own `ZB25Q16B_5e4015.conf` table entry: the table
-specifies QIO, which is unproven on this module's internal flash, whereas the stock
-block is empirically known to boot *this* board. Copy bytes `0x0C`–`0x5F` from a
-stock dump, recompute the flashcfg CRC32 at `0x60`, and change nothing else.
+### ⚠️ Do not patch headers — build for the right flash chip instead
 
-#### ⚠️ There are TWO boot headers — patch both
+Grafting a different `FCFG` block into the image gets it *past the loader*, and it
+still will not boot. That was established the hard way: an image with stock's block
+in both headers wrote cleanly, verified by device-side SHA256, and then produced
+total silence. The header is only what the ROM reads; **boot2 and the app are
+compiled with their own flash support**, and a Winbond build cannot drive a Zbit
+part no matter what the header says.
+
+The SDK emits **one whole-flash image per flash chip**, named by JEDEC id, and
+teaching it a new chip takes **two** edits — doing only the first silently changes
+nothing:
+
+| | file | what it does |
+|---|---|---|
+| 1 | `image_conf/bl602/flash_select/<part>_<id>.conf` | the chip parameters. Confs for ~65 parts already ship under `tools/flash_tool/utils/flash/bl602/`, just not in the directory image generation reads |
+| 2 | `image_conf/bl602/eflash_loader_cfg.conf`, key `flash_id` | the comma-separated list `flash_build.py` actually iterates. **`flash_select/` is only consulted for ids in this list**, so an unlisted conf is dead weight |
+
+Stock ships `flash_id = c84015,ef6015,ef4015,ef7015` — GigaDevice and Winbond only.
+Adding `5e4015` produces `whole_dts40M_pt2M_boot2release_5e4015.bin`, which boots
+this module first time. QIO turned out to be fine, incidentally: the native image
+uses `ioMode=0x04` and runs, so stock's single-line choice was Dreame being
+conservative, not a hardware limit.
+
+Both edits are automated in the `drv-miot-mcu` build (`--flash-id`, default
+`5e4015`), which also refuses to export an image whose id does not match rather than
+shipping one that fails silently.
+
+`tools/recon/fix_bootheader.py` remains useful for *diagnosis* — it shows what a
+header claims — but grafting is not the fix.
+
+#### There are TWO boot headers
 
 A whole-flash image contains one at `0x0` (boot2) and another at `0x10000` (the
 firmware), each with its own `FCFG` block. **Bouffalo's checker only scans the first
-128 bytes**, so an image whose second header is still wrong passes validation, writes
-cleanly, verifies by SHA256 — and then produces a board that boots boot2 and goes
-silent. No console output, no Wi-Fi AP, MCU polling unanswered. It looks exactly like
-a dead module.
+128 bytes**, so it happily passes an image whose second header is still wrong. Worth
+knowing when reading headers, though the fix is to build for the right chip, not to
+edit either of them.
 
-Confirmed the failure this way, then confirmed the fix against stock:
-
-| Image | header `0x0` | header `0x10000` |
-|---|---|---|
-| Stock Dreame (works) | `0x10` single-line, `0xff` | `0x10` single-line, `0xff` |
-| OpenBeken as built | `0x04` QIO, `0xef` | `0x04` QIO, `0xef` |
-| First patch attempt | `0x10` ✅ | `0x04` ❌ — booted, then silent |
-
-Stock uses single-line at *both* stages, which is the strongest evidence that this
-module's flash should not be driven in quad mode at all. A correct patch changes
-**22 bytes** and leaves the file size identical.
+`tools/recon/inspect_bootheader.py` dumps a header; `fix_bootheader.py` scans the
+whole image and reports every one it finds.
 
 Patching is safe because **both** images set `crc_ignore = 1` and `hash_ignore = 1`
 in `bootCfg` (`0x00033300`) and store `0xdeadbeef` as the whole-header CRC at
@@ -333,7 +348,66 @@ Power-cycle properly between *every* loader invocation, including a failed one �
 failed attempt still leaves the helper stub resident, and the next run dies with
 `BFLB LOAD HELP BIN FAIL`.
 
-> ### ⚠️ Remove the GPIO8 pull-up before the first real boot
+### Confirming the replacement firmware actually booted
+
+Three signals, in order of usefulness. Do not trust a successful write — an image
+for the wrong flash chip writes and SHA256-verifies perfectly and still never runs.
+
+**1. The console on pad 7, at 2000000 baud.** OpenBeken's log lives on `ttyS0`
+(rx `GPIO7`, tx `GPIO16` = pads 6/7). A healthy device emits one line per second:
+
+```
+Info:MAIN:Time 60, idle 1197/s, free 106192, MQTT 0(0), bWifi 0, secondsWithNoPing -1, socks 2/21
+```
+
+Capture from power-on to catch the boot messages — `tools/recon/bootcap.py`, or read
+pad 7 directly. A successful boot shows the AP coming up:
+
+```
+[WF] APM_START_REQ Done
+[WF][SM] stateGlobalGuard_AP: AP iface has started!
+  IP: 192.168.4.1
+[DHCP] ip_start: [192.168.4.2]
+```
+
+Note 2 Mbaud is marginal over flying leads — expect some corrupted lines. It is fine
+for confirming health, not for driving a console session.
+
+**Silence on pad 7 does not by itself prove a dead module** — stock Dreame firmware
+emits nothing there either, so this signal only works once OpenBeken is on.
+
+**2. The Wi-Fi AP.** An unconfigured OpenBeken raises an open AP (`OpenBL602_…`,
+2.4 GHz, 20 MHz). Judge it by signal strength: a module on the bench reads about
+−32 dBm, whereas a neighbour's open network reads −90 and is 40 MHz / 802.11ac.
+
+**3. The MCU link on pad 10** distinguishes *stock* from anything else, because only
+stock answers the MCU. A live stock module produces `result 8 2 0` and `time posix`
+within ~8 s of boot; without a responder the MCU emits its opening burst and then
+only `get_down` forever. Note this cannot validate OpenBeken until `MiotMCU` is
+started, since OpenBeken does not answer the MCU by default either.
+
+### Wire GPIO8 to the adapter's DTR instead of to 3.3 V
+
+Do this before anything else — it turns every flash/boot cycle from a soldering job
+into a software toggle, and this investigation needed a dozen of them.
+
+Connect **pad 2 directly to adapter A's `DTR`** (or `RTS`). Both are push-pull 3.3 V
+outputs; GPIO8 is a plain input, so no resistor is wanted. Confirm the adapter is
+jumpered to **3.3 V, not 5 V**.
+
+Measured polarity on an FTDI TTL adapter — verify yours, the convention is inverted
+and boards differ:
+
+| pyserial | GPIO8 | boots into |
+|---|---|---|
+| `dtr = False` (deasserted) | high | **ROM downloader** |
+| `dtr = True` (asserted) | low | flash / normal firmware |
+
+GPIO8 is sampled only at reset, so the line only has to be held across the power-on;
+release it afterwards and the flash tool can have the port. `tools/recon/hold_dtr.py`
+does exactly that.
+
+> ### ⚠️ Otherwise: remove the GPIO8 pull-up before the first real boot
 >
 > With the pull-up still fitted the module re-enters the ROM downloader on every
 > power cycle and the new firmware never runs. Desolder or unclip the pad 2 wire,

@@ -15,13 +15,18 @@ Two physical units are involved:
 - **Unit B — torn down.** The modification target. Board is out of the case and
   accessible.
 
-Status: **protocol decoded; OpenBeken flashed on unit B's module.** `drv_miotMCU`
-lives in its own repository (`drv-miot-mcu`) and is still a skeleton — the line
-framer and poll loop exist, property→channel mapping does not. `custom_components/`
-is an empty placeholder. Tracks A and C are closed; Track B is the active path.
+Status: **protocol decoded; OpenBeken is running on unit B's module** (2026-08-05).
+It boots, raises its AP at `192.168.4.1`, and has `drv_miotMCU` compiled in — but the
+driver is still a skeleton (line framer and poll loop exist, property→channel mapping
+does not), and it has not been started on the device yet. `custom_components/` is an
+empty placeholder. Tracks A and C are closed; Track B is the active path.
 
-Next physical step: **the GPIO8 pull-up on pad 2 must come off** before the module
-will boot the new firmware instead of the ROM downloader.
+Unit A is untouched. **Unit B's module was restored to stock mid-investigation as a
+control and then re-flashed**, so the stock image is proven restorable from
+`~/mova-flash-backup/` — see `docs/hardware/flashing.md`.
+
+Next steps: provision Wi-Fi via the AP, then `SetFlag 26 1` + `startDriver MiotMCU`,
+then implement property→channel mapping.
 
 ## Hardware facts
 
