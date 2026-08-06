@@ -24,9 +24,15 @@ portion 5 g. No cloud involved.
 The driver starts automatically at boot from an `autoexec.bat` in the module's
 LittleFS (`device/autoexec.bat` in the `drv-miot-mcu` repo, uploaded with
 `curl -X POST --data-binary @autoexec.bat http://<device>/api/lfs/autoexec.bat`).
-It is still a skeleton, though: it queues a line and answers `get_down`, but has no
-property-to-channel mapping and no housekeeping replies. `custom_components/` is an empty placeholder. Tracks A and C
-are closed; Track B is the active path.
+Home Assistant has status, battery, portion size, bowl weight, feed count, last
+portions, an indicator-light switch, a dispense select, tare, a schedule text
+entity, and a feed **event** carrying its trigger source (app / schedule /
+button). `custom_components/` is an empty placeholder -- the integration is MQTT
+autodiscovery, so it may never be needed. Tracks A and C are closed.
+
+**Firmware updates no longer need the UART.** OTA works, but only by POSTing the
+`.bin.xz.ota` to `/api/ota`; the "enter a URL" box (`/ota_exec?host=`) is a no-op
+on BL602 and fails silently.
 
 Unit A is untouched. **Unit B's module was restored to stock mid-investigation as a
 control and then re-flashed**, so the stock image is proven restorable from
