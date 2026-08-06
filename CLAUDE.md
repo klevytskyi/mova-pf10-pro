@@ -38,9 +38,10 @@ Unit A is untouched. **Unit B's module was restored to stock mid-investigation a
 control and then re-flashed**, so the stock image is proven restorable from
 `~/mova-flash-backup/` -- see `docs/hardware/flashing.md`.
 
-Next steps: map properties to channels (`setChannelType` per channel — the default
-type is silently never published *and* never discovered), answer the housekeeping
-commands, then MQTT autodiscovery into Home Assistant.
+Next steps: pin down the schedule day-mask **bit order** (a mask can suppress a
+schedule — confirmed — but which bit is which weekday is unknown, so only `255`
+= daily is safe to build on), then a calendar-style editor in HA on top of the
+schedule entity.
 
 ## Hardware facts
 
@@ -121,7 +122,7 @@ Everything an integration needs is confirmed:
 | Schedules | `3/6` — concatenated 5-byte records `days hh mm portions enabled` |
 | Indicator light | `down set_properties 3 2 <0|1>` |
 | Tare the scale | `down action 6 1 1 0` |
-| Feed event | `event_occured 5 1` — trigger (2=app, 4=button), portions, timestamp |
+| Feed event | `event_occured 5 1` — trigger (2=app, **3=schedule**, 4=button), portions, timestamp |
 
 Full detail in `docs/protocol/miot-serial.md` and `docs/protocol/device-map.md`.
 Raw captures in `docs/protocol/captures/`.
