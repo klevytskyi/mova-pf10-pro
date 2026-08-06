@@ -38,10 +38,10 @@ Unit A is untouched. **Unit B's module was restored to stock mid-investigation a
 control and then re-flashed**, so the stock image is proven restorable from
 `~/mova-flash-backup/` -- see `docs/hardware/flashing.md`.
 
-Next steps: pin down the schedule day-mask **bit order** (a mask can suppress a
-schedule — confirmed — but which bit is which weekday is unknown, so only `255`
-= daily is safe to build on), then a calendar-style editor in HA on top of the
-schedule entity.
+Next steps: a calendar-style editor in HA on top of the schedule entity. The day
+mask is now usable — **bit 3 = Thursday measured**, implying Monday-first ordering
+(bit 0 = Monday … bit 6 = Sunday); one more single-bit test on another weekday
+would confirm the direction.
 
 ## Hardware facts
 
@@ -119,7 +119,7 @@ Everything an integration needs is confirmed:
 | Status | `2/1` — 1 normal, 2 feeding, 4 hopper empty |
 | Bowl weight, grams | `4/1` |
 | Portion size, grams | `3/5` (and `3/4` in 0.1 g) |
-| Schedules | `3/6` — concatenated 5-byte records `days hh mm portions enabled` |
+| Schedules | `3/6` — concatenated 5-byte records `days hh mm portions enabled`; **times are UTC**, days bit 0 = Monday |
 | Indicator light | `down set_properties 3 2 <0|1>` |
 | Tare the scale | `down action 6 1 1 0` |
 | Feed event | `event_occured 5 1` — trigger (2=app, **3=schedule**, 4=button), portions, timestamp |

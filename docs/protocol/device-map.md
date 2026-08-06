@@ -185,12 +185,36 @@ result 3 6 0
 The app offers no per-day scheduling at all, so **an integration can expose a feature
 the official app cannot**.
 
-**The mask is honoured, not merely stored — confirmed.** A schedule written with
-`days = 0x00` and a time three minutes out did **not** fire, while identical
-schedules with `days = 0xFF` fired reliably. Note the strict reading: this proves a
-mask can suppress a schedule. The bit-to-weekday mapping is still unknown, since
-`0x00` and `0xFF` alone say nothing about bit order, and a single-bit probe is still
-needed to establish it.
+**The mask is honoured, and the bit order is now known.**
+
+Eight schedules were written a minute apart, each with a *single* day bit set and a
+*distinct portion count* so the feed event would identify which one fired. On a
+**Thursday**, exactly one fired:
+
+```
+event_occured 5 1  1 3  2 4  3 <ts>      trigger 3 = schedule, 4 portions
+```
+
+4 portions was the `days = 0x08` entry, so **bit 3 = Thursday**, and the other seven
+were suppressed. That also re-confirms masking with single bits rather than only the
+degenerate `0x00` case.
+
+| bit | value | day |
+|---|---|---|
+| 0 | 1 | Monday |
+| 1 | 2 | Tuesday |
+| 2 | 4 | Wednesday |
+| **3** | **8** | **Thursday — measured** |
+| 4 | 16 | Friday |
+| 5 | 32 | Saturday |
+| 6 | 64 | Sunday |
+| 7 | 128 | unused (set in `0xFF`, harmless) |
+
+**Stated precisely:** bit 3 = Thursday is measured. The rest of the table is the
+natural consequence of Monday-first ordering, which is the only common convention
+that puts Thursday at bit 3 — but it is inference from one observation, not eight.
+Confirming the direction needs one more single-bit test on a different weekday.
+`0xFF` = every day is consistent either way, and remains the safe default.
 
 ### Schedules fire on UTC, not local time
 
