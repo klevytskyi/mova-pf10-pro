@@ -57,7 +57,7 @@ down set_properties 3 6 "FF07000101FF0C0F0201FF122D0301"
 
 | Byte | Field | Notes |
 |---|---|---|
-| 0 | Day bitmask | Always `FF`. The app has **no per-day scheduling**, so it cannot be probed from that side — see below |
+| 0 | Day bitmask | `FF` = every day. The app only ever writes `FF`, but the field **is** honoured — bit 0 = Monday, see below |
 | 1 | Hour | Plain binary, not BCD: `0x12` = 18 |
 | 2 | Minute | `0x2D` = 45 |
 | 3 | Portions | |
@@ -83,14 +83,15 @@ enabled   FF07000101 FF0C0F0201 FF122D03 01
 disabled  FF07000101 FF0C0F0201 FF122D03 00
 ```
 
-### The day bitmask, and an opportunity
+### The day bitmask — solved, and it is a feature the app lacks
 
 **The MOVAhome app offers no per-day scheduling at all**, so every schedule it writes
-carries `FF` and the bit order cannot be determined from app-driven captures.
+carries `FF`. That is exactly why the bit order could not be recovered from any
+amount of app-driven capture, and why listening to stock firmware would never have
+answered it — the answer required *writing* a mask, which needs the link.
 
-That is worth revisiting once we control the link: writing a bitmask directly would
-show whether the MCU firmware honours per-day scheduling even though the app never
-exercises it. If it does, an integration can offer a feature the official app lacks.
+Resolved by experiment; see the table further down. An integration can expose
+weekday scheduling that the official app cannot.
 
 ## Properties
 
@@ -147,11 +148,11 @@ tell a remote command apart from someone pressing the button:
 
 Portion count confirmed across dispense captures: requesting 1 and 3 produced 1 and 3.
 
-**Open question:** the event timestamps (1785834220, 1785834286) are ~2.7 hours
-*behind* the `time posix` value the module reported at boot (1785843874), which does
-not fit a simple UTC-vs-local offset of 10800 s. Either the MCU keeps its own clock
-independently, or these events carry a recorded rather than live time. Worth
-resolving before an integration trusts them.
+**Resolved:** the event timestamp is the MCU's wall clock *minus* the timezone
+offset we hand it, so with the module on UTC+3 the stamps run exactly 3 h behind
+real UTC. Schedules meanwhile fire on the raw epoch. See "Event timestamps are NOT
+the wall clock" below — **do not use these stamps for wall-clock time**, use the
+moment the event arrived.
 
 ## Validated live via the simulator
 
