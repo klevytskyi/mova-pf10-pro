@@ -38,10 +38,13 @@ Unit A is untouched. **Unit B's module was restored to stock mid-investigation a
 control and then re-flashed**, so the stock image is proven restorable from
 `~/mova-flash-backup/` -- see `docs/hardware/flashing.md`.
 
-Next steps: a calendar-style editor in HA on top of the schedule entity. The day
-mask is now usable — **bit 3 = Thursday measured**, implying Monday-first ordering
-(bit 0 = Monday … bit 6 = Sunday); one more single-bit test on another weekday
-would confirm the direction.
+The HA side is described in `docs/home-assistant.md`, including the calendar
+editor (`calendar.pet_feeding` + a sync script and automation) that renders
+recurring events into the device's packed weekday schedule.
+
+Next steps: verify the calendar sync against the reassembled feeder (it was
+written while the unit was powered down for desoldering), and confirm the day-mask
+direction with one more single-bit test on a non-Thursday.
 
 ## Hardware facts
 
@@ -160,6 +163,7 @@ Rejected: replacing the N32G435 firmware. Enormous effort, no benefit over Track
 ## Repository layout
 
 ```
+docs/home-assistant.md   Entities, schedules and the calendar editor
 docs/hardware/     Teardown notes, module pinout, photos, datasheets
 docs/protocol/     Network recon + UART protocol findings; captures/ holds raw logs
 docs/superpowers/  Design specs from brainstorming sessions
