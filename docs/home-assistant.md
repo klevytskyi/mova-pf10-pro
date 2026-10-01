@@ -100,3 +100,28 @@ are the thing you accept a dependency for.
 
 Deleting all events yields an empty string, which clears every schedule on the
 device.
+
+## Unwanted feeding after an HA restart or network outage — fixed
+
+**Symptom:** food dropped into the bowl whenever HA rebooted or the network went
+down for maintenance.
+
+**Cause:** OpenBeken discovers `TextField` channels with `"ret": true`, so HA
+publishes their commands **retained**. Channel 8 was a TextField before it became
+the dispense select, and a dispense sent through it left `mova_pf10_pro/8/set`
+retained on the broker. The broker redelivers retained messages on every
+resubscribe — after a boot, a broker restart (which an HA restart causes, the
+broker being an HA app), or an outage — so each of those dispensed again.
+
+**Fix, two layers:**
+
+1. The retained message was deleted from the broker (empty retained publish to
+   `mova_pf10_pro/8/set`, and `/9/set` for tare).
+2. Firmware `dev_hold_*` refuses action channels for 20 s after boot and after
+   every MQTT reconnect, and logs the refusal. OpenBeken does not expose the retain
+   flag to subscribers, so the window is the only reliable defence against a
+   retained command from any source. A dispense pressed in those 20 s is refused
+   too — deliberately.
+
+**Rule for the future:** never map an *action* (dispense, tare) to a channel type
+whose discovery sets `ret: true`. Actions must not be retained.
