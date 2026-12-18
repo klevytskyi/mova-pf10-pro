@@ -354,14 +354,76 @@ on the RTC alarm for feeds. **At or below 30 % it goes back to sleep without fee
 - Updates go elsewhere: the bootloader copies A to `0x0800C800`, writes the new image
   over A, and restores the copy if the new image is not marked valid. **[code]**
 
+## Q7. Button LED colour
+
+**The MCU drives the LED alone, and chooses the colour from its own state. The module
+affects it only through the `net` word and the light setting `3/2`.**
+
+### Outputs
+
+Three GPIO lines with software PWM, written at `0x08004444`. The HT16D13H is not
+involved. **[code]**
+
+| Channel | Pin | Colour |
+|---|---|---|
+| 0 | PB10 | Red **[inferred]**: the only channel lit for an empty hopper, which the user saw as red |
+| 1 | PB11 | Green or blue, not established |
+| 2 | PB12 | The other of the two |
+
+### Normal operation
+
+Selected at `0x08003F80`. Every combination of light, mains, pairing, fault and network
+state was run. **[emu]** The first matching row wins.
+
+| Condition | ch0 | ch1 | ch2 | Expected look |
+|---|---|---|---|---|
+| `3/2` is not `1`, or no mains | off | off | off | Dark |
+| Wi-Fi reset / pairing (`G+0x15`) | blink | blink | blink | White, blinking |
+| **Hopper empty or motor jam** | **100 %** | off | off | **Red** |
+| `net` is not `cloud` | 100 % | 25 % | 0 % | Amber, if ch1 is green |
+| `net` is `cloud` | 100 % | 100 % | 100 % | White, or tinted by the LED and diffuser |
+
+"Expected look" is **[inferred]** from the channel mix.
+
+- **Red does not depend on `net`.** It appears the same in every network state. It does
+  need `3/2 = 1` and mains power, and pairing hides it.
+- Scale fault, bowl full and low battery do not change the LED.
+- **No normal state lights green or blue alone.** Channels 1 and 2 are lit singly only
+  in a factory self-test (`G+2 = 1`), started from the button.
+
+### How `net` is matched
+
+The words are at `0x0800C6EE`: `offline`, `local`, `cloud`, `updating`, `uap`,
+`unprov`. The match is case-sensitive and on the prefix only, so `cloudy` counts as
+`cloud`, while `CLOUD`, `clou` and `ok` leave the state unchanged. **[emu]**
+
+For the LED only `cloud` matters. `local`, `offline`, `uap`, `unprov` and "never
+answered" all look the same.
+
+### The reported colour difference
+
+The user recalls blue and red with the stock module, and "green, I guess" with ours.
+The firmware has no separate blue and green states, so this is not fully explained:
+
+- If both modules reach `cloud`, the LED must look the same.
+- A steady difference therefore suggests the MCU is **not** in `cloud` with our module.
+  One known way for that to happen briefly: our driver answers `offline` before Wi-Fi
+  is up, and the MCU does not ask again for ~60 s.
+- A missing red points at the sensor, not the network. The hopper counts as empty below
+  200 and as full only above 1300, so a partly filled hopper keeps its previous state.
+
+To settle it, compare the LED colour with the last `net` answer, and read `2/2`
+(bit 4 = hopper empty) and `3/2` while the hopper is empty.
+
 ## What was not established
 
 - Whether unit B's MCU firmware is byte-identical to unit A's.
 - The refill auto-feed and the 30-record limit on real hardware.
 - The purpose of `0x2000006D`.
-- Region B's scheduler and weekday order.
+- Region B's scheduler, weekday order and LED logic.
+- Which of PB11 and PB12 is green and which is blue.
 
-Emulation covered the dispatcher and scheduler only. Peripherals were stubbed, so
+Emulation covered the dispatcher, scheduler and LED selection only. Peripherals were stubbed, so
 analog thresholds and timings rest on reading the code.
 
 ## Recommended `drv_miotMCU` changes
