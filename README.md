@@ -1,3 +1,5 @@
+[![Stand With Ukraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/banner-direct-single.svg)](https://stand-with-ukraine.pp.ua)
+
 # MOVA PF10 Pro — local Home Assistant integration
 
 Reverse engineering the **MOVA PF10 Pro** automatic pet feeder for **native LAN
