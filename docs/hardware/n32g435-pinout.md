@@ -131,7 +131,7 @@ is unpowered, and is unusable for this chip anyway.
 |---|---|---|
 | `0x08000000`–`0x0800C800` | ~50 KB | region A: vector table + firmware, entropy 6.65 |
 | `0x0800C800`–`0x08016000` | ~38 KB | erased (`FF`) |
-| `0x08016000`–`0x0801F8B8` | ~38 KB | region B, entropy 5.79 |
+| `0x08016000`–`0x0801F8B8` | ~38 KB, application at `0x08017000` | region B, entropy 5.79 |
 
 Both regions contain the MIoT strings (`get_down`, `down`, `ok`, `result`,
 `properties_changed`, `event_occured`, `DMIO`, `model`, `time`) — region A's table

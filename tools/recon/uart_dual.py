@@ -44,7 +44,7 @@ def reader(port, baud, label, gap, stop, sink, lock, start, live):
         ser = serial.Serial(port, baud, timeout=0.02)
     except serial.SerialException as exc:
         with lock:
-            sink.append((0.0, label, b"", f"cannot open {port}: {exc}"))
+            sink.append((0.0, label, b"", f"cannot open port: {type(exc).__name__}"))
         return
 
     # Drain before capturing. reset_input_buffer() alone is not enough: the
@@ -149,8 +149,8 @@ def main():
         f"# {time.strftime('%Y-%m-%d %H:%M:%S')}  {args.baud} baud  "
         f"{args.duration:.0f}s",
         f"# note: {args.note}" if args.note else "# note: (none)",
-        f"# MOD = module pad 9,  module -> MCU  (answers)  ({args.cmd_port})",
-        f"# MCU = module pad 10, MCU -> module  (polls)    ({args.tlm_port})",
+        f"# MOD = module pad 9,  module -> MCU  (answers)",
+        f"# MCU = module pad 10, MCU -> module  (polls)  ",
         "# columns: [elapsed] DIR length  hex / ascii",
         "",
     ]

@@ -88,7 +88,8 @@ resistor. See [flashing.md](flashing.md#wire-gpio8-to-the-adapters-dtr-instead-o
 
 ## 5. Enter download mode, back up and flash
 
-1. With the pad 2 resistor fitted, make sure the board has been off for **30 seconds**.
+1. With the pad 2 resistor fitted, make sure the board has been off for **30 seconds**,
+   with the USB adapter unplugged too.
 2. Plug in the feeder's own power adapter. The module starts in its downloader.
 3. Follow [flashing.md](flashing.md). **Take two matching backups before writing.**
 
@@ -97,20 +98,25 @@ Repeat the 30-second power cycle between every read and write. `ack is not ok` o
 
 ## 6. First boot
 
-1. Power off and **remove the pad 2 resistor**. Otherwise the module goes back into
-   the downloader every time.
-2. Wait 30 seconds, then power on.
+1. Unplug the feeder **and** the USB adapter, and wait **30 seconds**. Check with a
+   multimeter that pad 15 is at 0 V. A connected USB adapter can keep feeding the
+   module through its signal pins.
+2. **Unsolder the pad 2 resistor** (or DTR wire), then power the feeder on. With it in
+   place, the module goes back into the downloader every time.
 3. Join the open `OpenBL602_…` access point and open `http://192.168.4.1`.
 4. Set up Wi-Fi, MQTT and the driver as described in
    [`drv-miot-mcu`](https://github.com/klevytskyi/drv-miot-mcu).
 
 ## 7. Reassemble
 
+Unplug the feeder and the USB adapter, wait 30 seconds, and plug the cables back into
+the mainboard using your photos. Then power it on.
+
 **Before closing the case,** check that Home Assistant shows a believable status and
-bowl weight. Both come from the MCU, so they prove the link works. Also confirm that
+bowl weight. Both come from the MCU, so they prove the link works.
+Press lightly on the bowl: the weight should change. Also confirm that
 an over-the-air update succeeds, or you will have to open the feeder again.
 
-Then power off, wait 30 seconds, remove the wires, and check for solder bridges.
-If you unsoldered the battery leads, solder them back and check the polarity. Reconnect
-the plugs using your photos, route the cables clear of the motor and screw
+Then unplug both again, wait 30 seconds, remove the wires, and check for solder bridges.
+If you unsoldered the battery leads, solder them back and check the polarity. Route the cables clear of the motor and screw
 posts, and refit the screws and pads. Tare the scale with an empty bowl in place.

@@ -144,8 +144,11 @@ bflb_eflash_loader.run()
 ```bash
 ./blvenv/bin/python blread.py --chipname=bl602 --interface=uart \
   --port=/dev/cu.usbserial-XXXX --baudrate=115200 \
-  --flash --read --start=0x0 --end=0x1FFFFF --file=dump.bin
+  --flash --read --start=0x0 --end=0x1FFFFF --file="$PWD/dump1.bin"
 ```
+
+Use an **absolute path**, because the script changes directory, and a new name for each
+read (`dump2.bin` next) so the second does not overwrite the first.
 
 A healthy run reports `ack is 4f4b`, the MAC, `jedec id: 5e4015`, and
 `get flash size: 0x00200000`.
@@ -294,14 +297,14 @@ image. **It still does not boot.** Never write its output to a feeder.
 ### The write — verified procedure
 
 Write the **native whole-flash image built for your flash chip**, from the
-[`drv-miot-mcu`](https://github.com/klevytskyi/drv-miot-mcu) build. Check that the id
-in its name matches the `jedec id` the read reported. Same wiring as the read. Takes about 50 seconds; only the ~457 KB of non-erased
+[`drv-miot-mcu`](https://github.com/klevytskyi/drv-miot-mcu) build. Its
+`--flash-id` must match the `jedec id` the read reported; the default is `5e4015`. Same wiring as the read. Takes about 50 seconds; only the ~457 KB of non-erased
 payload is actually transferred, not the full 2 MB.
 
 ```bash
 ./blvenv/bin/python blread.py --chipname=bl602 --interface=uart \
   --port=/dev/cu.usbserial-XXXX --baudrate=115200 \
-  --flash --write --addr=0x0 --file=whole_dts40M_pt2M_boot2release_5e4015.bin
+  --flash --write --addr=0x0 --file="/path/to/drv-miot-mcu/docker/artifacts/<version>/OpenBL602_<version>_whole_flash.bin"
 ```
 
 Note `--addr` for writes, where reads take `--start`/`--end`.
