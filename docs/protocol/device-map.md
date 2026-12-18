@@ -16,6 +16,10 @@ What each siid/piid actually means, derived from captured traffic. The published
 spec for this model is a stub (see [`miot-serial.md`](miot-serial.md)), so everything
 here comes from controlled experiments rather than documentation.
 
+**Updated 2026-12-18 from the MCU firmware itself** — see
+[`mcu-firmware-analysis.md`](mcu-firmware-analysis.md) for addresses and evidence.
+That analysis corrected the weekday bit order, the `enabled` flag, `3/4` and siid 4.
+
 Confidence is stated per row. Treat **confirmed** as safe to build on and
 **hypothesis** as needing another experiment.
 
@@ -57,11 +61,11 @@ down set_properties 3 6 "FF07000101FF0C0F0201FF122D0301"
 
 | Byte | Field | Notes |
 |---|---|---|
-| 0 | Day bitmask | `FF` = every day. The app only ever writes `FF`, but the field **is** honoured — bit 0 = Monday, see below |
+| 0 | Day bitmask | `FF` = every day. The app only ever writes `FF`, but the field **is** honoured — **bit 6 = Monday, bit 0 = Sunday**, see below |
 | 1 | Hour | Plain binary, not BCD: `0x12` = 18 |
 | 2 | Minute | `0x2D` = 45 |
 | 3 | Portions | |
-| 4 | **Enabled flag** | `01` active, `00` skipped — **confirmed** |
+| 4 | **Enabled flag** | `01` active, `00` skipped **until the date changes**, when the MCU sets it back to `01` |
 
 Verified by adding three schedules one at a time and watching the string grow:
 
@@ -83,6 +87,10 @@ enabled   FF07000101 FF0C0F0201 FF122D03 01
 disabled  FF07000101 FF0C0F0201 FF122D03 00
 ```
 
+**`00` is a one-day skip, not an off switch.** On every date change, and on the first
+time sync after an MCU reset, the firmware re-enables all disabled records, saves them
+and pushes `3/6`. To keep a schedule off, leave it out of the list.
+
 ### The day bitmask — solved, and it is a feature the app lacks
 
 **The MOVAhome app offers no per-day scheduling at all**, so every schedule it writes
@@ -97,19 +105,20 @@ weekday scheduling that the official app cannot.
 
 | siid/piid | Meaning | Values seen | Confidence |
 |---|---|---|---|
-| **2/1** | **Device status / fault** | `1` normal · `2` feeding in progress · `4` hopper empty | **confirmed** — read 4 during a low-food fault, 1 after refilling, and observed stepping 2→1 across a dispense |
-| 2/2 | Fault code, distinct from status | `4` during low-food fault, `0` after refill | hypothesis — tracked 2/1 across the refill but not during feeding |
+| **2/1** | **Device status / fault** | `1` normal · `2` feeding · `4` **any of motor jam, hopper empty, scale fault** | **confirmed** — wire for the empty hopper, firmware for the others |
+| **2/2** | **Fault bitmask** | `1` motor jam · `4` hopper empty · `8` low battery · `16` scale fault · `64` bowl full | firmware; `4` and `8` also seen on the wire |
+| 2/3 | Bit of the fault just raised, push only | — | firmware |
 | **4/1** | **Bowl weight, grams** | 6, 11, 12, 15, 46 … | **confirmed** — a capture ending `4 1 12` coincided with the app reporting "12 g left in bowl" |
 | **5/2** | **Portions in the last dispense** | `1` after a 1-portion feed, `3` after a 3-portion feed | **confirmed** — tracks the requested count exactly |
 | **3/2** | **Indicator light**, writable | `0` off · `1` on | **confirmed** — `down set_properties 3 2 0` / `3 2 1` toggled it from the app |
-| **3/5** | **Portion size, grams** | `5` default, set to `6` and `9` | **confirmed** — app's portion-weight setting writes it |
-| **3/4** | Portion size in 0.1 g | `50`, `60`, `90` — always 10× `3/5` | **confirmed** — written together with 3/5 |
+| **3/5** | **Portion size, grams** | `5` default, set to `6` and `9` | **confirmed** — app's portion-weight setting writes it. The MCU only stores and reports it; it does not change how much is dispensed |
+| **3/4** | **Bowl-full threshold, grams** | `50`, `60`, `90` — the app writes 10× `3/5` | firmware: compared with bowl weight, raises fault bit 64. Earlier read as portion size in 0.1 g |
 | **3/6** | **Schedule list** | see above | **confirmed** |
-| 3/1 | unknown | `0` | — |
-| 3/3 | unknown | `1` | — |
-| 4/2 | unknown | `66`, seen **once** | unconfirmed — see below |
-| 4/3 | unknown | `3`, seen **once** | unconfirmed |
-| 4/4 | unknown | `10`, seen **once** | unconfirmed |
+| **3/1** | **Battery charge, percent** | `0`, `56`, `100` | **confirmed** — see below |
+| 3/3 | Enables the bowl-full check, writable | `1` | firmware |
+| **4/2** | **Grams eaten today** | `66` | firmware, and consistent with capture `015-1` |
+| **4/3** | **Eating sessions today** — not feeds | `3` | firmware, and consistent with capture `015-1` |
+| 4/4 | Grams eaten in the last session, push only | `10` | firmware, and consistent with capture `015-1` |
 | 2/4, 3/7 | **do not exist** | `-4003` | confirmed |
 
 ## Actions
@@ -117,8 +126,14 @@ weekday scheduling that the official app cannot.
 | Call | Meaning | Confidence |
 |---|---|---|
 | `down action 3 1 1 <portions>` | **Dispense** N portions | **confirmed** |
+| `down action 3 2 2 <portions>` | Also dispenses, reported with trigger 1 | firmware only |
+| **`down action 6 2 2 0`** | **Resets settings and ERASES all schedules. Do not send** | firmware only |
 | `down action 6 1 1 0` | **Zero / tare the scale** | **confirmed** — `4/1` went to 0 immediately after |
 | `down action 8 2` | **Time sync trigger** — MCU responds by issuing `time posix` | **confirmed**; also fires at boot |
+
+The MCU puts **no upper limit on portions**: `255` queues 255 and `-1` queues 227.
+The cap must be in the caller. A `set_properties` result of `0` likewise only means the
+property exists, not that the value was used.
 
 Action results follow `result <siid> <aiid> <code> <piid> <value>`:
 
@@ -142,17 +157,18 @@ tell a remote command apart from someone pressing the button:
 
 | Value | Trigger |
 |---|---|
+| `1` | Action `3/2` — firmware only, never captured |
 | `2` | App / cloud dispense |
 | **`3`** | **Device's own schedule firing** — confirmed by writing a schedule and watching it fire |
 | `4` | Manual `S1` button press |
 
 Portion count confirmed across dispense captures: requesting 1 and 3 produced 1 and 3.
 
-**Resolved:** the event timestamp is the MCU's wall clock *minus* the timezone
-offset we hand it, so with the module on UTC+3 the stamps run exactly 3 h behind
-real UTC. Schedules meanwhile fire on the raw epoch. See "Event timestamps are NOT
-the wall clock" below — **do not use these stamps for wall-clock time**, use the
-moment the event arrived.
+The count is what was **requested**: a jammed feed still reports a normal event. There
+is no jam or low-food event; those appear only as `2/1`, `2/2` and `2/3` pushes.
+
+**Resolved:** the event timestamp is the MCU's clock *minus* the offset we hand it. See
+"Event timestamps" below.
 
 ## Validated live via the simulator
 
@@ -197,48 +213,53 @@ event_occured 5 1  1 3  2 4  3 <ts>      trigger 3 = schedule, 4 portions
 ```
 
 4 portions was the `days = 0x08` entry, so **bit 3 = Thursday**, and the other seven
-were suppressed. That also re-confirms masking with single bits rather than only the
-degenerate `0x00` case.
+were suppressed.
+
+The firmware settles the rest. Its test is `mask & (0x80 >> weekday)` with Monday = 1,
+checked by running the scheduler for every weekday and bit:
 
 | bit | value | day |
 |---|---|---|
-| 0 | 1 | Monday |
-| 1 | 2 | Tuesday |
-| 2 | 4 | Wednesday |
-| **3** | **8** | **Thursday — measured** |
-| 4 | 16 | Friday |
-| 5 | 32 | Saturday |
-| 6 | 64 | Sunday |
-| 7 | 128 | unused (set in `0xFF`, harmless) |
+| 6 | 64 | Monday |
+| 5 | 32 | Tuesday |
+| 4 | 16 | Wednesday |
+| **3** | **8** | **Thursday — also measured on hardware** |
+| 2 | 4 | Friday |
+| 1 | 2 | Saturday |
+| 0 | 1 | Sunday |
+| 7 | 128 | ignored |
 
-**Stated precisely:** bit 3 = Thursday is measured. The rest of the table is the
-natural consequence of Monday-first ordering, which is the only common convention
-that puts Thursday at bit 3 — but it is inference from one observation, not eight.
-Confirming the direction needs one more single-bit test on a different weekday.
-`0xFF` = every day is consistent either way, and remains the safe default.
+Mon–Fri is `124`, Sat–Sun is `3`, and `0xFF` is still every day.
 
-### Schedules fire on UTC, not local time
+> **Correction.** This table used to run the other way, with bit 0 = Monday. Thursday
+> is the middle bit and matches both orders, so the hardware test could not tell them
+> apart. Masks built from the old table are wrong: `31` fires Wed–Sun, `96` Mon–Tue.
 
-Confirmed by experiment: a schedule written as `20:12` fired when real UTC was
-20:12, with the module configured for UTC+3. **Anything writing schedules must
-convert local time to UTC first**, or feeds land hours out.
+### Schedules fire on the clock we send
 
-### Event timestamps are NOT the wall clock
+A schedule written as `20:12` fired at 20:12 real UTC with the module on UTC+3. That is
+a property of **our driver**, not the feeder: the MCU uses the epoch from the
+`time posix` reply as its wall clock and applies no offset to it. Stock sends a *local*
+epoch, so on stock firmware schedules are local.
 
-The same feed was stamped `1785949920` = **17:12 UTC**, three hours behind the real
-20:12 — exactly the configured offset. So the MCU subtracts the timezone offset when
-stamping events while evaluating schedules against the raw epoch. This resolves the
-open question noted earlier about event times running "~2.7 hours behind".
+While `drv_miotMCU` sends a UTC epoch, anything writing schedules must convert to UTC.
 
-**Do not trust `event_occured` timestamps for wall-clock time.** Use the moment the
-event arrived instead; it is accurate to well under a second.
+After an MCU reset no schedule runs until a valid time reply arrives.
 
-### At least 10 schedule slots
+### Event timestamps
 
-Ten records were written and read back byte-identical, against the three the app
-allows. The real ceiling was not found: a 10-record write is 126 characters, and
-`drv_miotMCU`'s own line buffer is 128 bytes. MIoT permits 512, so the buffer is the
-limit worth raising before probing further.
+The stamp is the MCU clock minus the offset. With stock's local epoch that gives
+correct UTC. With our UTC epoch it runs behind by the offset: the feed above was
+stamped `1785949920` = 17:12 UTC instead of 20:12.
+
+Until the driver sends a local epoch, use the moment the event arrived.
+
+### 30 schedule slots
+
+Ten records were written and read back on hardware, against the three the app allows.
+In the firmware the limit is **30**. It is not checked: a 31st record makes the MCU
+overwrite its own schedule count. Malformed and lowercase input is also answered with
+`0`, so read `3/6` back after writing.
 
 ### Battery charge is `3/1`
 
@@ -290,27 +311,26 @@ versus `-4003`. **19 properties exist; siid 7, 8 and 9 have none.**
 |---|---|---|
 | 1/4 | `"0.0.1031"` | **MCU firmware version** (Device Information service) |
 | 1/5 | *(empty)* | Serial number, unset |
-| **2/1** | `1` | **Status**: 1 normal, 2 feeding, 4 hopper empty |
-| 2/2 | `0` | Fault code. Read `4` during a low-food fault and `8` after a stalled feed; **cleared to 0 by a reboot**, so it holds transient state rather than stored condition |
-| 2/3 | *(empty)* | unknown |
+| **2/1** | `1` | **Status**: 1 normal, 2 feeding, 4 fault (jam, hopper empty or scale) |
+| 2/2 | `0` | **Fault bitmask**, see above. The `8` once read after a stalled feed is the low-battery bit |
+| 2/3 | *(empty)* | Bit of the fault just raised, push only |
 | **3/1** | `0` | **Battery charge, percent** — confirmed against the app at two points |
 | **3/2** | `1` | **Indicator light**, writable |
-| 3/3 | `1` | unknown — a flag of some kind |
-| **3/4** | `50` | **Portion size in 0.1 g** |
+| 3/3 | `1` | Bowl-full check enabled |
+| **3/4** | `50` | **Bowl-full threshold in grams** |
 | **3/5** | `5` | **Portion size in grams** |
 | **3/6** | `""` | **Schedule list** |
 | **4/1** | `0` | **Bowl weight, grams** |
-| 4/2 | `0` | **Unexplained.** Read 2 after two feeds, then 40 after a third — matching neither portions (3) nor grams delivered (9). Was 66 before a power cycle, so it does reset at boot |
-| **4/3** | `0` | **Feed counter, but not of every dispense.** Confirmed stepping 2 → 3 across one feed with food loaded. However a dispense of 1 portion issued **with the hopper empty** left it at 0 while `5/2` went to 1 and a full `event_occured 5 1` fired — so it appears to count food actually delivered, not dispense commands. Do not use it as a command counter |
-| 4/4 | *(empty)* | unknown |
+| **4/2** | `0` | **Grams eaten today.** Measures food leaving the bowl, which is why it matched neither portions nor grams dispensed |
+| **4/3** | `0` | **Eating sessions today**, not a feed counter |
+| 4/4 | *(empty)* | Grams eaten in the last session, push only |
 | 5/1, **5/2**, 5/3 | *(empty)* | Feed records; **5/2 = portions in last dispense** |
 | 6/1 | *(empty)* | Weighing service |
 
 Two notes from the sweep:
 
-- **`4/2` and `4/3` reset to 0 on power cycle**, so they count since boot rather than
-  per day. The app's daily totals must be computed cloud-side from the feed event log,
-  which confirms the earlier retraction.
+- **`4/2` and `4/3` reset to 0 when the MCU's date changes**, and on a power cycle. They
+  count eating, so the app's *feeding* totals must still come from the feed event log.
 - **siid 8 has no properties but does have action 2** (time sync). A service can be
   action-only, so an empty property sweep does not mean an empty service.
 
@@ -338,7 +358,7 @@ OpenBeken driver — has to handle this.
 | 3 | Feeding — carries the dispense action (aiid 1) and at least piid 1–6 |
 | 4 | Weighing — bowl weight |
 | 5 | Feed records — portion count and the feed-completed event |
-| 8 | Seen once at boot as `down action 8 2`; purpose unknown |
+| 8 | Time sync, action 2 only |
 
 Note the dispense action lives on **siid 3**, not on siid 2 where the standard
 `pet-feeder` service would put it. Dreame did not follow the canonical layout, which
@@ -364,8 +384,8 @@ Worth recording so they are not re-investigated:
 - **Removing the bowl raises no fault.** `4/1` simply drops to `0`. Weight is the
   only signal; there is no bowl-present state.
 - **Stalling the motor by hand did not register an error.** The feed reported normal
-  completion. Either the stall was not forceful enough or detection is more
-  sensitive than a hand can trigger.
+  completion. The firmware needs about a second of overcurrent and declares a jam only
+  on the fourth attempt, and it sends a normal feed event even then.
 - **Desiccant reset produces no traffic at all** — 95 frames, every one an idle poll.
   That counter lives in the app or cloud, not the device, so an integration cannot
   expose it.
@@ -377,19 +397,13 @@ Worth recording so they are not re-investigated:
 
 ## Still to map
 
-Everything an integration needs is confirmed. These are the remainder, none blocking:
+None of these block an integration:
 
-- **`2/3`, `3/3`, `4/4`** — exist and return code 0, but always empty. Purpose unknown.
-- **`4/2`** — the one property that contradicts every reading tried. Read 2 after two
-  feeds, then 40 after a third, matching neither portions nor grams; 66 before a
-  power cycle. Resets at boot.
-- **`2/2` bit meanings** beyond `4` (low food) and `8` (seen after a stalled feed).
-  It holds transient state and clears on reboot.
-- **Whether a per-day schedule mask is honoured when it fires**, not merely stored.
-  Needs a scheduled feed to come around with a restrictive mask set.
+- **Automatic feed after a refill.** The firmware dispenses 1 or 2 portions, with no
+  event, when the hopper goes from empty to not empty. Seen in the code, not yet on
+  hardware.
 - **Child lock**, if this model exposes it at all — declared in the stub spec, never
-  seen on the wire.
+  seen on the wire, and absent from the firmware's property table.
 
-Resolved since this list was first written: the day bitmask (accepted by firmware),
-`3/1` (battery percent), `4/3` (feed counter — but see the caveat above: it did
-not move for a dispense into an empty hopper).
+Resolved by the firmware analysis: `2/2` bits, `2/3`, `3/3`, `3/4`, `4/2`–`4/4`, the
+weekday order, and the schedule limit.
