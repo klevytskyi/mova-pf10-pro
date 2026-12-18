@@ -53,32 +53,64 @@ Wire format, as exchanged with the entity:
 
 ```
 HH:MM,portions,days,enabled;HH:MM,portions,days,enabled;...
-05:00,1,31,1;07:30,2,96,1
+05:00,1,124,1;07:30,2,3,1
 ```
 
 `days` is a decimal bitmask, `255` = every day:
 
-| bit | 0 | 1 | 2 | **3** | 4 | 5 | 6 |
+| day | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
 |---|---|---|---|---|---|---|---|
-| value | 1 | 2 | 4 | **8** | 16 | 32 | 64 |
-| day | Mon | Tue | Wed | **Thu** | Fri | Sat | Sun |
+| bit | 6 | 5 | 4 | 3 | 2 | 1 | 0 |
+| value | 64 | 32 | 16 | 8 | 4 | 2 | 1 |
 
-Only **bit 3 = Thursday is measured** (eight single-bit schedules written a minute
-apart on a Thursday; exactly the `0x08` one fired). Monday-first ordering for the
-rest is inference — it is the only common convention placing Thursday at bit 3.
-`255` is unaffected either way.
+Monday to Friday is `124`; the weekend is `3`. Earlier notes had this **reversed**.
+Thursday is the middle day, so the original single-bit test (bit 3 = Thursday) fitted
+both orders. The direction comes from unit A's MCU firmware, not from a feeding seen
+on another day.
+
+**`enabled = 0` means "skip today", not "off".** The MCU turns such records back on
+when its date changes, at UTC midnight with our clock. Leave a record out instead.
+
+### Length limits
+
+The entity announces `max: 180`, about 12 records. Two ceilings sit above that:
+
+- Home Assistant **rejects the whole entity** if `max` exceeds 255. The driver used
+  to announce 767, so the schedule entity silently stopped existing on 9 August
+  2026 and calendar sync was dead until December. The only trace was one log line.
+- lwIP's MQTT receive buffer is 256 bytes including the topic. A longer command
+  arrives in pieces and OpenBeken runs each piece as its own command.
 
 ## The calendar editor
 
-`calendar.pet_feeding` (a Local Calendar) is the editing surface. Add events with
-the portion count in the title — `1 portion`, `2 portions` — and recur them however
-you like.
+Each feeder has its own calendar, skip switch and automation. They share one script.
 
-- **`script.pet_feeder_sync_schedule`** reads the next 7 days, converts each
-  occurrence to UTC, groups by (time, portions), builds the weekday mask from which
-  days each combination actually occurs on, and writes the result to the device.
-- **`automation.pet_feeder_push_calendar_schedule_to_device`** runs it every 30
-  minutes, at HA start, and 30 s after the feeder returns from `unavailable`.
+| | Feeder 1 (MOVA PF10 Pro) | Feeder 2 (MOVA PF10 Pro 2) |
+|---|---|---|
+| Calendar | `calendar.pet_feeding` | `calendar.pet_feeding_2` |
+| Skip next feeding | `input_boolean.pet_feeder_skip_next_feeding` | `input_boolean.pet_feeder_2_skip_next_feeding` |
+| Which feeding is skipped | `input_datetime.pet_feeder_skipped_feeding` | `input_datetime.pet_feeder_2_skipped_feeding` |
+| Automation | `automation.pet_feeder_push_calendar_schedule_to_device` | `automation.pet_feeder_2_push_calendar_schedule_to_device` |
+
+Event titles must be exactly `N portions`, N from 1 to 10. Put notes in the
+description. `20 g = 4 portions` is refused; an earlier version read it as 20.
+
+`script.pet_feeder_sync_schedule` runs twice an hour, when the skip switch changes,
+and 30 s after the feeder comes back. It reads **7 whole UTC days from today's UTC
+midnight**, converts each occurrence to UTC, builds the weekday mask and writes only
+if the result differs from what the device reports. Starting the window at "now"
+would arm today's finished meal a second time in a clock-change week.
+
+**It fails closed.** An empty calendar, an all-day event, an unreadable title or two
+different portion counts at the same time write nothing, leave the last good schedule
+running and raise a notification. The same happens when the feeder is unreachable or
+does not confirm a write. The automation has no availability condition on purpose:
+that condition is what hid the dead entity for four months.
+
+**Skip** records the next feeding's exact time and removes only that occurrence;
+everything else stays armed. It expires five minutes after the skipped time. If Home
+Assistant is down when it should expire, that weekday's feeding stays off until HA
+returns.
 
 Scanning a whole week and observing the occurrences means **any** recurrence rule HA
 supports collapses correctly into a mask — no RRULE parsing, no guessing.
@@ -87,8 +119,8 @@ Worked example:
 
 | Calendar event | Becomes |
 |---|---|
-| `1 portion`, 08:00 local, `FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR` | `05:00,1,31,1` |
-| `2 portions`, 10:30 local, `FREQ=WEEKLY;BYDAY=SA,SU` | `07:30,2,96,1` |
+| `1 portion`, 08:00 local, `FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR` | `05:00,1,124,1` |
+| `2 portions`, 10:30 local, `FREQ=WEEKLY;BYDAY=SA,SU` | `07:30,2,3,1` |
 
 ### What the calendar cannot express
 
@@ -98,8 +130,9 @@ from an HA automation calling `select.…_dispense` directly — which means the
 happen if HA is up at that moment. Recurring meals belong on the device; one-offs
 are the thing you accept a dependency for.
 
-Deleting all events yields an empty string, which clears every schedule on the
-device.
+Deleting all events does **not** clear the device: an empty list is refused by both
+the script and the firmware. To really clear it, run `miot_scheduleSet clear` on the
+device console.
 
 ## Unwanted feeding after an HA restart or network outage — fixed
 

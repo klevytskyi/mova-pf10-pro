@@ -450,3 +450,11 @@ never using it.
 It is **not a prerequisite** for Track B, and it carries its own hazard: a
 readout-protection change mass-erases the MCU, destroying firmware that cannot be
 replaced. See [`n32g435-pinout.md`](n32g435-pinout.md).
+
+**Unit A's MCU has been dumped (2026-12-18).** Readout protection is off; the 128 KB
+image was read twice with identical hashes and is backed up as
+`~/mova-flash-backup/n32g435-unitA-20261218.bin`. Procedure, the OpenOCD config and
+the flaky-probe pitfalls are in
+[`n32g435-pinout.md`](n32g435-pinout.md#measured-unit-a-2026-12-18--readout-protection-is-off);
+the read-only dump script is [`tools/recon/chunkdump.py`](../../tools/recon/chunkdump.py).
+Unit B's MCU has not been dumped.
