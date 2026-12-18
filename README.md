@@ -49,9 +49,11 @@ Full detail: [`docs/hardware/teardown.md`](docs/hardware/teardown.md) and
 The Wi-Fi module is reflashed with **OpenBeken** plus a custom driver,
 [`drv-miot-mcu`](https://github.com/klevytskyi/drv-miot-mcu). The feeder's own MCU
 keeps its stock firmware and still does all the feeding. Home Assistant finds the
-feeder over MQTT. Schedules are stored in the feeder, so they run even when Home
-Assistant or the network is down.
+feeder over MQTT. Schedules are stored in the feeder, so they keep running if Home
+Assistant or the network goes down. After a power loss they wait until the feeder is
+online and has the time again.
 
+- Opening the case and soldering: [opening-and-wiring.md](docs/hardware/opening-and-wiring.md)
 - Flashing and backup: [flashing.md](docs/hardware/flashing.md)
 - Entities, schedules and the calendar editor: [home-assistant.md](docs/home-assistant.md)
 
@@ -76,21 +78,22 @@ replacing the module firmware.
 Working on both units:
 
 - [x] Dispensing, and taring the scale
-- [x] Status, battery, portion size, bowl weight and feed count
-- [x] Schedules, edited from a Home Assistant calendar
+- [x] Status, battery, portion size, bowl weight and eating sessions
+- [x] Schedules, stored in the feeder and editable from Home Assistant
 - [x] Feed events with their source: app, schedule or button
 - [x] Firmware updates over the network
 
 Still to do:
 
 - [ ] Set the feeder's clock promptly after a restart
-- [ ] Block raw commands that erase schedules or enter the MCU bootloader
+- [ ] Run the newest driver safety changes on hardware
+- [ ] Publish the Home Assistant calendar script and automations
 - [ ] Expose the individual fault bits
 
 ## Repository layout
 
 ```
-docs/hardware/   Teardown notes, module pinout, photos, datasheet
+docs/hardware/   Opening and wiring guide, flashing, module pinout, photos
 docs/protocol/   Network recon and UART findings; captures/ holds raw logs
 tools/recon/     Probe scripts
 custom_components/mova_pf10_pro/   Empty; MQTT discovery is used instead
@@ -115,4 +118,5 @@ endorsed by MOVA or Dreame.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Product names and quoted firmware strings belong to their
+owners.

@@ -10,7 +10,7 @@ control with no hardware modification) is possible at all.
 > **pure outbound cloud client** — it listens on nothing, so there is no Wi-Fi
 > service for an integration to talk to.
 >
-> One avenue survives: **BLE**, still untested. See [BLE](#ble--the-remaining-avenue).
+> BLE is also closed. See [BLE](#ble--closed-provisioning-only).
 
 Run against the intact unit, on stock firmware, paired to the MOVAhome app as
 normal. Nothing here modifies the device.

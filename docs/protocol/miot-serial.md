@@ -7,7 +7,12 @@ MCU and a Xiaomi IoT module. Dreame is a Xiaomi ecosystem partner, so this fits.
 Reference: <https://blakadder.github.io/miot/> (translated from Xiaomi's IoT
 Developer Platform).
 
-**Why this matters more than anything else found so far:** the protocol is
+> **Early notes.** The published spec for this model turned out to be a stub, so the
+> meanings came from captures and firmware analysis instead. Use
+> [device-map.md](device-map.md) and
+> [mcu-firmware-analysis.md](mcu-firmware-analysis.md).
+
+**Why this mattered at the time:** the protocol is
 documented, and the device's capabilities are described by a **published MIoT spec**
 keyed on its model string. Recover the model and we get every service, property and
 action with human-readable names — no further reverse engineering of semantics.

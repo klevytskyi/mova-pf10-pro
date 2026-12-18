@@ -7,12 +7,12 @@ component and there probably never needs to be — `custom_components/` stays em
 
 | Entity | Source | Notes |
 |---|---|---|
-| `sensor.…_status` | `2/1` | Words, not codes: Normal / Feeding / Hopper empty |
+| `sensor.…_status` | `2/1` | Normal / Feeding / Fault. A fault is a motor jam, empty hopper or scale fault; which one is in `2/2`, not exposed yet |
 | `sensor.…_battery` | `3/1` | 4S1P pack; 0% at 3.0 V, 56% at 4.0 V, 100% from 4.5 V |
 | `sensor.…_portion_size` | `3/5` | grams |
 | `sensor.…_bowl_weight` | `4/1` | grams, from the load cell |
-| `sensor.…_feed_count` | `4/3` | **counts food actually delivered**, not dispense commands — it does not move for a dispense into an empty hopper |
-| `sensor.…_last_portions` | `5/2` | see the caveat below |
+| `sensor.…_eating_sessions` | `4/3` | eating sessions today, counted as the bowl gets lighter. **Not a feed count** |
+| `sensor.…_last_portions` | `5/2` | portions **requested**; see the caveat below |
 | `switch.…_indicator_light` | `3/2` | writable |
 | `select.…_dispense` | action `3/1/1` | Idle / 1…6 portions; returns to Idle after firing |
 | `switch.…_tare_scale` | action `6/1/1` | sends the fixed `0` argument the MCU expects |
@@ -23,8 +23,8 @@ component and there probably never needs to be — `custom_components/` stays em
 
 `CHANNEL_Set` suppresses an unchanged value, so two consecutive 1-portion feeds
 never move `last_portions` and never publish — an automation watching it misses
-every repeat feed. `event.…_feed` fires once per feed regardless and carries the
-trigger source:
+every repeat feed. `event.…_feed` reports repeats too and carries the trigger
+source:
 
 | `trigger` | meaning |
 |---|---|
@@ -32,13 +32,31 @@ trigger source:
 | `schedule` | the device's own schedule fired |
 | `button` | someone pressed the physical button |
 
-That distinction is the useful part: "the cat was fed, and it wasn't me."
+**An event means a feed was attempted, not that food landed.** A jam can still send a
+normal one, feeds before the clock is set send none, and a slow reply can repeat one.
+The feeder can also drop 1-2 portions by itself after a refill, with no event. For
+anything that matters, check the status and bowl weight too.
 
 ## Schedules
 
 The feeder stores and fires its schedules **itself**. Once written they run even
 with HA down, the broker down, or the network out — which is the whole point for a
 pet feeder. HA is the editor, not the runtime.
+
+**Two exceptions:**
+
+- **After a power loss** the feeder has no clock. Schedules stay off until the module is
+  online and has the time.
+- **On batteries at or below 30 %** it skips feeds and reports nothing.
+
+Both come from the firmware analysis. Test an outage with your own feeder before you
+rely on it.
+
+### Coming from stock firmware
+
+Stock schedules are in **local** time and stay in the feeder after flashing. With this
+driver they run as UTC, so every feed moves. Rewrite them in UTC before relying on the
+feeder, and shift the weekday if the time crosses midnight.
 
 ### Two things that will catch you out
 
@@ -82,6 +100,9 @@ The entity announces `max: 180`, about 12 records. Two ceilings sit above that:
   arrives in pieces and OpenBeken runs each piece as its own command.
 
 ## The calendar editor
+
+> This describes the author's own setup. The script and automations are not in this
+> repository yet. Without them, write the schedule text entity directly.
 
 Each feeder has its own calendar, skip switch and automation. They share one script.
 

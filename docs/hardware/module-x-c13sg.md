@@ -1,8 +1,8 @@
 # X-C13SG Wi-Fi/BLE module
 
 The networking half of the feeder. Everything here is from the manufacturer's user
-manual, archived at `x-c13sg-user-manual.pdf` (obtained from the FCC filing, since
-the vendor does not publish it openly).
+manual, available from the FCC filing linked below. It is marked proprietary, so it is
+not copied here.
 
 - Vendor: Shanghai ChipFresh Internet of Things Technology Co., Ltd (`chipfresh.com`)
 - FCC ID: `2A3M5-X-C13SG` — https://fccid.io/2A3M5-X-C13SG
@@ -164,9 +164,8 @@ floating, so the ROM bootloader's pins can be wired directly with no contention 
 the board. The flash procedure below applies unchanged; just solder to the free
 castellations.
 
-Note also that pins 12 and 13 are status *outputs* to the MCU, so the N32G435 learns
-Wi-Fi state over dedicated GPIOs and not only over the data link. Any replacement
-firmware must drive these too, or the feeder may conclude it is permanently offline.
+Pins 12 and 13 are status outputs in the vendor's reference firmware. They are untraced
+on this board. `drv_miotMCU` does not drive them and the feeder works.
 
 ## Entering flash mode
 
@@ -182,10 +181,9 @@ The standard BL602 ROM downloader procedure, **as adjusted for this board** — 
    the MCU. And the board keeps running for ~25 s after power is cut — a shorter
    cycle never resets the module, so GPIO8 is never sampled and the attempt fails
    in a way that mimics a wiring fault.
-4. Flash at **115200 baud** with `bflb-mcu-tool` (PyPI). The prebuilt OpenBeken
-   image needs its boot-header flash config patched first or the loader refuses
-   it — this module's flash is a Zbit ZB25Q16B (jedec `5e4015`) driven in
-   single-line mode, where OpenBeken's header assumes Winbond in QIO.
+4. Flash at **115200 baud** with `bflb-mcu-tool` (PyPI). Use an image
+   built for this module's flash chip, a Zbit ZB25Q16B (jedec `5e4015`). The prebuilt
+   OpenBeken image is for other chips. Patching its header does not make it boot.
 
 **Back up the original 2 MB flash image before writing anything.** It is the only
 route back to stock, and no public copy exists.

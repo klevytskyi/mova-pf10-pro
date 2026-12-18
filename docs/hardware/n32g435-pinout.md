@@ -136,8 +136,9 @@ is unpowered, and is unusable for this chip anyway.
 Both regions contain the MIoT strings (`get_down`, `down`, `ok`, `result`,
 `properties_changed`, `event_occured`, `DMIO`, `model`, `time`) — region A's table
 around `0x0800C62F`, region B's around `0x0801E21F`. `mova` appears **only** in
-region A (`0x0800C7D1`). *Inference, not verified:* region B is an OTA staging slot
-or an older image.
+region A (`0x0800C7D1`). Region B is a second,
+Dreame-branded application, not an update slot: see
+[mcu-firmware-analysis.md](../protocol/mcu-firmware-analysis.md#q6-region-b).
 
 **Backup:** `~/mova-flash-backup/n32g435-unitA-20261218.bin` (plus `-pass2.bin` and
 `.sha256`), sha256

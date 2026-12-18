@@ -20,8 +20,8 @@ prior art are worth checking before assuming this device is unique.
 `HT16D13H` in the board name is the Holtek LED display driver, a common Chinese
 convention of naming the board after its display controller.
 
-A white QR label on the underside reads `0xbd192dbc` / `250314` — likely a unit
-serial and a 2025-03-14 manufacturing date.
+A white QR label on the underside reads `0xbd192dbc` / `250314` — identical on both
+units, so not a serial number. The second line may be a date, 2025-03-14.
 
 ## Major components
 

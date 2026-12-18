@@ -13,6 +13,9 @@ N32G435 and is a separate, optional investigation.
 > The image contains the device's **provisioned Wi-Fi credentials and cloud keys**.
 > `*.bin` is gitignored; keep it out of the repository and out of any issue report.
 
+> **Opening the case and soldering:** see
+> [opening-and-wiring.md](opening-and-wiring.md).
+
 ## Why this is the easy part
 
 Every pin the ROM bootloader needs is **unconnected on this board** — pads 2, 6 and 7
@@ -21,7 +24,7 @@ drives them, so there is no bus contention, unlike the data lines on pads 9 and 
 
 | Module pad | Signal | Connect to |
 |---|---|---|
-| 2 | GPIO8 — boot select | 3.3 V through **≤1 kΩ** — see the warning below |
+| 2 | GPIO8 — boot select | 3.3 V (pad 15) through **10 kΩ** |
 | 6 | UART0_RX (GPIO7) | adapter **TX** |
 | 7 | UART0_TX (GPIO16) | adapter **RX** |
 | 8 or 14 | GND | adapter GND |
@@ -195,40 +198,12 @@ back to stock.
 The image contains the device's **provisioned Wi-Fi credentials and cloud keys**.
 Never commit it or attach it to an issue.
 
-## Producing a shareable image
+## Do not publish a dump, even a redacted one
 
-A raw dump cannot be published: it carries the owner's Wi-Fi SSID and password, cloud
-credentials and the module's MAC. A redacted copy can be, and is useful — it lets
-others diff firmware revisions without each needing to solder.
-
-Redact **in place, same length**, so offsets and the 2 MB size stay valid, and search
-each value image-wide rather than only at the offset where it was found — duplicates
-and backup copies are common.
-
-On the unit examined here the config record sat at `0x1b4000`:
-
-| Offset | Len | Field |
-|---|---|---|
-| `0x1b4002` | 10 | Wi-Fi SSID |
-| `0x1b4023` | 22 | Wi-Fi password |
-| `0x1b4064` | 8 | identifier |
-| `0x1b4074` | 35 | cloud token |
-| `0x1b40c4` | 11 | identifier |
-| `0x1b40e4` | 4 | identifier |
-| `0x1e7002`, `0x1e7802` | 6 each | module MAC, two copies |
-
-Offsets will differ between units and firmware revisions — locate the SSID first and
-map outward from it, rather than trusting these numbers.
-
-Safe to keep: the model string at `0x1b5002` (`mova.feeder.q2401`), the vendor cloud
-hostname, and firmware build strings. Those identify the product, not the owner.
-
-Verify before sharing, and note that a **redacted image is not a restore image**:
-
-```bash
-strings redacted.bin | grep -i <your-ssid>    # expect no output
-cmp -l original.bin redacted.bin | wc -l      # expect only the redacted byte count
-```
+It is the vendor's code, and it is easy to miss a secret. On unit B a text search
+found the Wi-Fi and cloud fields at `0x1b4000` and the MAC at `0x1e7002` and
+`0x1e7802`, but not two 2 KB blocks of cloud credentials at `0x1e8000` and
+`0x1e9000`. Those only showed up as high-entropy data. Share findings instead.
 
 ## Flashing OpenBeken
 
@@ -308,29 +283,25 @@ edit either of them.
 `tools/recon/inspect_bootheader.py` dumps a header; `fix_bootheader.py` scans the
 whole image and reports every one it finds.
 
-Patching is safe because **both** images set `crc_ignore = 1` and `hash_ignore = 1`
+For the record, the graft gets past the BootROM because **both** images set `crc_ignore = 1` and `hash_ignore = 1`
 in `bootCfg` (`0x00033300`) and store `0xdeadbeef` as the whole-header CRC at
 `0xAC` — the BootROM does not check it, so it does not need recomputing. Verify that
 for yourself on any new image rather than assuming it.
 
-`tools/recon/fix_bootheader.py` does the graft and then re-runs the loader's own
-`flash_bootheader_config_check` against the result, so acceptance is proven before
-the write; `tools/recon/inspect_bootheader.py` dumps a header and reports whether its
-CRC is enforced. A correct patch touches only 11 bytes and leaves the size identical.
-
-```bash
-DONOR=xc13sg-dump1.bin ./tools/recon/fix_bootheader.py OpenBL602_whole_flash.bin patched.bin
-```
+`tools/recon/fix_bootheader.py` can do the graft, and the loader then accepts the
+image. **It still does not boot.** Never write its output to a feeder.
 
 ### The write — verified procedure
 
-Same wiring as the read. Takes about 50 seconds; only the ~457 KB of non-erased
+Write the **native whole-flash image built for your flash chip**, from the
+[`drv-miot-mcu`](https://github.com/klevytskyi/drv-miot-mcu) build. Check that the id
+in its name matches the `jedec id` the read reported. Same wiring as the read. Takes about 50 seconds; only the ~457 KB of non-erased
 payload is actually transferred, not the full 2 MB.
 
 ```bash
 ./blvenv/bin/python blread.py --chipname=bl602 --interface=uart \
   --port=/dev/cu.usbserial-XXXX --baudrate=115200 \
-  --flash --write --addr=0x0 --file=patched.bin
+  --flash --write --addr=0x0 --file=whole_dts40M_pt2M_boot2release_5e4015.bin
 ```
 
 Note `--addr` for writes, where reads take `--start`/`--end`.
@@ -372,8 +343,8 @@ Info:MAIN:Time 60, idle 1197/s, free 106192, MQTT 0(0), bWifi 0, secondsWithNoPi
 > and scrub `passphr:` before sharing one in an issue. The same applies to any
 > console log taken across a Wi-Fi connect, not just the first one.
 
-Capture from power-on to catch the boot messages — `tools/recon/bootcap.py`, or read
-pad 7 directly. A successful boot shows the AP coming up:
+Capture pad 7 from power-on to catch the boot messages. (`tools/recon/bootcap.py` is
+for the MCU link on pad 10 at 115200, not this console.) A successful boot shows the AP coming up:
 
 ```
 [WF] APM_START_REQ Done

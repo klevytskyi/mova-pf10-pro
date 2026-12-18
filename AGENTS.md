@@ -26,7 +26,7 @@ portion 5 g. No cloud involved.
 The driver starts automatically at boot from an `autoexec.bat` in the module's
 LittleFS (`device/autoexec.bat` in the `drv-miot-mcu` repo, uploaded with
 `curl -X POST --data-binary @autoexec.bat http://<device>/api/lfs/autoexec.bat`).
-Home Assistant has status, battery, portion size, bowl weight, feed count, last
+Home Assistant has status, battery, portion size, bowl weight, eating sessions, last
 portions, an indicator-light switch, a dispense select, tare, a schedule text
 entity, and a feed **event** carrying its trigger source (app / schedule /
 button). `custom_components/` is an empty placeholder -- the integration is MQTT
@@ -48,8 +48,8 @@ The stock MCU firmware (unit A) has been analysed in
 `docs/protocol/mcu-firmware-analysis.md`. Read its recommendations before changing
 `drv_miotMCU`.
 
-Next steps: set the MCU clock promptly after a restart, block the raw commands that
-erase schedules or enter the bootloader, and expose the fault bits in `2/2`.
+Next steps: set the MCU clock promptly after a restart, run the newest driver safety
+changes on hardware, and expose the fault bits in `2/2`.
 
 ## Hardware facts
 
@@ -95,8 +95,8 @@ function from the datasheet name on this board — pads 11/12/13 are still unver
 See `docs/hardware/module-x-c13sg.md`.
 
 The `烧录口1` header is the N32G435's **SWD port** (VDD / PA14 / PA13 / VSS). Reading
-over it is safe; **changing readout protection mass-erases the stock firmware**, of
-which no copy exists. Never unlock the chip.
+over it is safe; **changing readout protection mass-erases the stock firmware**. Only
+unit A has a backup. Never unlock the chip.
 
 **Do not conflate the two programming paths.** SWD reaches the *MCU* and is optional.
 The *module* is a BL602-class part programmed over its ROM bootloader on **UART0**
@@ -144,14 +144,11 @@ Not competitors — evaluate in order of decreasing reach.
   The feeder is a pure outbound cloud client with no listening socket, so the app
   reaches it through the vendor cloud even on the same LAN. See
   `docs/protocol/network-recon.md`.
-- **Track A-BLE — untested.** The module has BLE 5.0 and its datasheet advertises
-  BLE data communication. If a GATT control service exists, that is still a
-  no-hardware-mod path and HA speaks BLE natively. Needs a phone scan next to the
-  feeder.
+- **~~Track A-BLE~~. CLOSED.** The stock image uses BLE for provisioning only. Concluded
+  from the flash image, not a live scan.
 - **Track B — reflash the module, keep the stock MCU. ACTIVE, and proven.** OpenBeken
   runs on unit B and relays MIoT commands to the stock MCU over the remapped UART; a
-  property read issued over HTTP came back answered. What remains is fleshing out
-  `drv_miotMCU` and the HA integration. Requires opening each unit; immune to vendor
+  property read issued over HTTP came back answered. Requires opening each unit; immune to vendor
   changes. **Back up the stock flash first** — see `docs/hardware/flashing.md`, which
   covers the three traps that cost a day: the board's ~25 s power hold-up, building
   the image for the module's *actual* flash chip (a mismatched one writes, verifies
@@ -169,12 +166,12 @@ Rejected: replacing the N32G435 firmware. Enormous effort, no benefit over Track
 
 ```
 docs/home-assistant.md   Entities, schedules and the calendar editor
-docs/hardware/     Teardown notes, module pinout, photos, datasheets
+docs/hardware/     Opening and wiring guide, teardown notes, module pinout, photos
 docs/protocol/     Network recon + UART protocol findings; captures/ holds raw logs
 docs/superpowers/  Design specs from brainstorming sessions
 tools/recon/       Probe scripts
 custom_components/mova_pf10_pro/   HA integration (empty)
-openbeken/         Track B — OpenBeken config and custom driver (empty)
+openbeken/         The original driver plan (historical)
 ```
 
 ## Working conventions
@@ -193,8 +190,8 @@ openbeken/         Track B — OpenBeken config and custom driver (empty)
 
 ## Key references
 
-- Module datasheet: `docs/hardware/x-c13sg-user-manual.pdf` (pinout is Table 1, p.7-8)
-- FCC filing: https://fccid.io/2A3M5-X-C13SG
+- Module datasheet (pinout is Table 1, p.7-8): in the FCC filing,
+  https://fccid.io/2A3M5-X-C13SG. Proprietary, so do not commit a copy
 - OpenBeken: https://github.com/openshwprojects/OpenBK7231T_App
 - BL602 flashing: `bflb-mcu-tool` (PyPI), `blflash`, or BLDevCube
 - Prior art for Dreame local control: https://github.com/Tasshack/dreame-vacuum
