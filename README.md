@@ -3,9 +3,10 @@
 Reverse engineering the **MOVA PF10 Pro** automatic pet feeder for **native LAN
 control in Home Assistant**, with no cloud dependency.
 
-> **Status: reverse engineering.** No working integration yet. The hardware is
-> documented, the module datasheet is recovered and the protocol work is starting.
-> Watch or contribute — see [Current state](#current-state).
+> **Status: working.** Two feeders run without the cloud: dispensing, schedules,
+> bowl weight, battery and feed events are all in Home Assistant. It requires opening
+> the feeder and replacing the Wi-Fi module's firmware. See
+> [Current state](#current-state).
 
 ## Why
 
@@ -41,59 +42,48 @@ Those pads are unsoldered on this board — the host connection is on the bottom
 Full detail: [`docs/hardware/teardown.md`](docs/hardware/teardown.md) and
 [`docs/hardware/module-x-c13sg.md`](docs/hardware/module-x-c13sg.md).
 
-## Routes under evaluation
+## How it works
 
-**~~Track A — LAN control over Wi-Fi~~ — ruled out.** Both units were scanned across
-all 65535 TCP ports and answered on none, with no response to miIO, Tuya, mDNS or
-SSDP either. The feeder is a pure outbound cloud client that listens on nothing, so
-the app reaches it via the vendor's servers even when the phone is on the same
-network. Details in [network-recon.md](docs/protocol/network-recon.md).
+The Wi-Fi module is reflashed with **OpenBeken** plus a custom driver,
+[`drv-miot-mcu`](https://github.com/klevytskyi/drv-miot-mcu). The feeder's own MCU
+keeps its stock firmware and still does all the feeding. Home Assistant finds the
+feeder over MQTT. Schedules are stored in the feeder, so they run even when Home
+Assistant or the network is down.
 
-**Track A-BLE — untested.** The Wi-Fi module also carries BLE 5.0. If it exposes a
-GATT control service, that would still be a no-hardware-mod path, and Home Assistant
-speaks BLE natively. Needs someone with a phone and a BLE scanner next to a feeder —
-**this is the single easiest way to contribute to this project right now.**
+- Flashing and backup: [flashing.md](docs/hardware/flashing.md)
+- Entities, schedules and the calendar editor: [home-assistant.md](docs/home-assistant.md)
 
-**Track B — replace the module firmware.** Decode the module↔MCU link, flash
-**OpenBeken** onto the TG7100C, drive the stock MCU directly. Requires opening the
-unit; entirely independent of the vendor thereafter.
+### Routes that were ruled out
 
-**~~Track C — piggyback on the factory-test port~~ — ruled out.** The board carries
-an unpopulated `上位机1` ("host computer") header on a dedicated UART4, which would
-have been the least invasive route of all. It is dead: the peripheral is never
-initialised in production firmware, both pins float, and nothing is emitted at any
-baud rate. Documented in [factory-port.md](docs/protocol/factory-port.md) so nobody
-repeats the investigation.
+- **LAN control with stock firmware:** no open TCP ports, and no reply to miIO, Tuya,
+  mDNS or SSDP. See [network-recon.md](docs/protocol/network-recon.md).
+- **BLE:** the stock image appears to use it for provisioning only. This comes from
+  analysing the flash image, not from a live scan.
+- **The factory-test port:** not initialised in production firmware. See
+  [factory-port.md](docs/protocol/factory-port.md).
 
 Note for anyone arriving with the usual assumption: **ESPHome cannot target this
 chip**, and neither can LibreTiny. BL602 support comes from OpenBeken.
 
 Replacing the N32G435's own firmware was considered and rejected — enormous effort
-reimplementing motor control, portion counting and weighing, for no gain over Track B.
+reimplementing motor control, portion counting and weighing, for no gain over
+replacing the module firmware.
 
 ## Current state
 
-- [x] Teardown, component identification
-- [x] Module identified, datasheet recovered from the FCC filing, full pinout
-- [x] SoC identified as BL602-class; firmware path settled on OpenBeken
-- [x] Host link traced — USART1 on the MCU's PB6/PB7 remap, direction of both lines
-      known, SWD port located
-- [x] Factory-test port investigated and **ruled out** — UART4 not initialised
-- [x] Network recon on both units — **no Wi-Fi local protocol**; Track A ruled out
-- [x] BLE investigated via the flash image — **provisioning only** (`blelink_*`
-      state machine, no GATT control service). Track A-BLE closed
-- [x] Serial capture — link identified as **Xiaomi MIoT serial**, model
-      `mova.feeder.q2401`
-- [x] Dispense command decoded: `down action 3 1 1 <portions>`
-- [x] Module simulator written — drive the MCU from Python, no firmware needed
-- [x] **Simulator validated on hardware** — commanded a real dispense from a laptop,
-      and enumerated all 19 properties, with nothing flashed
-- [~] `drv_miotMCU` for OpenBeken — skeleton done, in its own repo
-      (`drv-miot-mcu`); property mapping still to write
-- [x] **Flash backup of the stock module image** — 2 MB read over UART0, two
-      independent dumps byte-identical. Procedure in
-      [flashing.md](docs/hardware/flashing.md)
-- [ ] Integration
+Working on both units:
+
+- [x] Dispensing, and taring the scale
+- [x] Status, battery, portion size, bowl weight and feed count
+- [x] Schedules, edited from a Home Assistant calendar
+- [x] Feed events with their source: app, schedule or button
+- [x] Firmware updates over the network
+
+Still to do:
+
+- [ ] Set the feeder's clock promptly after a restart
+- [ ] Block raw commands that erase schedules or enter the MCU bootloader
+- [ ] Expose the individual fault bits
 
 ## Repository layout
 
@@ -101,8 +91,8 @@ reimplementing motor control, portion counting and weighing, for no gain over Tr
 docs/hardware/   Teardown notes, module pinout, photos, datasheet
 docs/protocol/   Network recon and UART findings; captures/ holds raw logs
 tools/recon/     Probe scripts
-custom_components/mova_pf10_pro/   HA integration (placeholder)
-openbeken/       Track B — driver plan for `drv_miotMCU`
+custom_components/mova_pf10_pro/   Empty; MQTT discovery is used instead
+openbeken/       The original driver plan
 ```
 
 ## Contributing

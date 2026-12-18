@@ -1,5 +1,10 @@
 # OpenBeken driver plan — `drv_miotMCU`
 
+> **Historical.** The driver is written and lives in
+> [`drv-miot-mcu`](https://github.com/klevytskyi/drv-miot-mcu). Since this plan was
+> written, a separate MIoT driver was proposed upstream in
+> [OpenBK7231T_App#2352](https://github.com/openshwprojects/OpenBK7231T_App/pull/2352).
+
 Replacement firmware for the X-C13SG has to implement the **module half of the MIoT
 serial protocol**: answer the MCU's `get_down` polls, issue `down` commands when Home
 Assistant asks for something, and absorb the state the MCU pushes back.

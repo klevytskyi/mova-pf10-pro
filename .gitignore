@@ -1,8 +1,6 @@
 # Flash images — back these up, but never commit them.
 # They contain the device's provisioned Wi-Fi credentials and cloud keys.
 *.bin
-# ...except the audited, redacted copy, which is safe to publish.
-!firmware/xc13sg-stock-redacted.bin
 *.dump
 flash-backup/
 
