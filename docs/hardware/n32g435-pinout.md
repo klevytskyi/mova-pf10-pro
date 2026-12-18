@@ -7,7 +7,7 @@ Datasheet: https://www.nationstech.com/uploads/packs/1662531738522061.pdf
 (87 pages; LQFP48 pinout is Figure 3-3 p.34, pin description Table 3-1 from p.36.)
 
 The package on this board appears to be **LQFP48**, 7×7 mm. Pin 1 is marked by the
-dimple at one corner — visible in `photos/mainboard-top.jpeg`. Numbering runs
+dimple at one corner — visible in `photos/unit-a/mainboard-top-in-case.jpg`. Numbering runs
 counter-clockwise viewed from above, starting down the left edge.
 
 Core: ARM Cortex-M4F. Peripherals relevant here: 3× USART, 2× UART, 1× LPUART,

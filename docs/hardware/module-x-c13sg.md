@@ -41,7 +41,7 @@ and adding a custom driver in C is well-trodden in that codebase.
 ## Pinout
 
 23 pins. Reproduced from Table 1 of the manual. Physical layout is a top view with
-the antenna at the top, which matches the orientation of `photos/mainboard-top.jpeg`
+the antenna at the top, which matches the orientation of `photos/unit-a/module-x-c13sg-closeup.jpg`
 — so **pin 1 is the top-left pad**.
 
 ```
@@ -87,8 +87,9 @@ it that way** — see the next section before probing anything.
 
 ## As actually wired in the PF10 Pro
 
-Determined by inspecting solder fillets under magnification in
-`photos/mainboard-top.jpeg`. Only these pads are soldered:
+Determined by inspecting solder fillets under magnification in a photo of unit B
+(not published). `photos/unit-a/module-x-c13sg-closeup.jpg` shows the same area on
+unit A. Only these pads are soldered:
 
 ```
         connected            not connected

@@ -1,7 +1,7 @@
 # Home Assistant integration
 
 Everything arrives over **MQTT autodiscovery** from OpenBeken. There is no custom
-component and there probably never needs to be — `custom_components/` stays empty.
+component and there probably never needs to be.
 
 ## Entities
 

@@ -96,7 +96,6 @@ Still to do:
 docs/hardware/   Opening and wiring guide, flashing, module pinout, photos
 docs/protocol/   Network recon and UART findings; captures/ holds raw logs
 tools/recon/     Probe scripts
-custom_components/mova_pf10_pro/   Empty; MQTT discovery is used instead
 openbeken/       The original driver plan
 ```
 

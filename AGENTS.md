@@ -29,8 +29,8 @@ LittleFS (`device/autoexec.bat` in the `drv-miot-mcu` repo, uploaded with
 Home Assistant has status, battery, portion size, bowl weight, eating sessions, last
 portions, an indicator-light switch, a dispense select, tare, a schedule text
 entity, and a feed **event** carrying its trigger source (app / schedule /
-button). `custom_components/` is an empty placeholder -- the integration is MQTT
-autodiscovery, so it may never be needed. Tracks A and C are closed.
+button). There is no custom component: the integration is MQTT
+autodiscovery. Tracks A and C are closed.
 
 **Firmware updates no longer need the UART.** OTA works, but only by POSTing the
 `.bin.xz.ota` to `/api/ota`; the "enter a URL" box (`/ota_exec?host=`) is a no-op
@@ -168,9 +168,7 @@ Rejected: replacing the N32G435 firmware. Enormous effort, no benefit over Track
 docs/home-assistant.md   Entities, schedules and the calendar editor
 docs/hardware/     Opening and wiring guide, teardown notes, module pinout, photos
 docs/protocol/     Network recon + UART protocol findings; captures/ holds raw logs
-docs/superpowers/  Design specs from brainstorming sessions
 tools/recon/       Probe scripts
-custom_components/mova_pf10_pro/   HA integration (empty)
 openbeken/         The original driver plan (historical)
 ```
 

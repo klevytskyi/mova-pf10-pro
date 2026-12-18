@@ -1,7 +1,8 @@
 # Teardown — MOVA PF10 Pro mainboard
 
-Everything below is read off the two board photographs in `photos/`, taken from a
-unit disassembled in August 2026. Chinese silkscreen is translated inline.
+Everything below was read off photographs of unit B, disassembled in August 2026 and
+not published. `photos/unit-a/mainboard-top-in-case.jpg` and
+`photos/unit-a/power-board-bottom.jpg` show both sides of the same board on unit A. Chinese silkscreen is translated inline.
 
 ## Identification
 
