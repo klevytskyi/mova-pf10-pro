@@ -396,8 +396,9 @@ does exactly that.
 > ### ⚠️ Otherwise: remove the GPIO8 pull-up before the first real boot
 >
 > With the pull-up still fitted the module re-enters the ROM downloader on every
-> power cycle and the new firmware never runs. Desolder or unclip the pad 2 wire,
-> then power-cycle — remembering the ~25 s hold-up — and the module boots OpenBeken.
+> power cycle and the new firmware never runs. Unplug the feeder
+> and the USB adapter, wait 30 seconds and check that pad 15 is at 0 V. Then unsolder
+> the pad 2 wire and power on. The module boots OpenBeken.
 >
 > **The ROM does not time out.** Measured: with GPIO8 held high and nothing
 > handshaking it, the module was still answering the loader 40 s after power-on and
