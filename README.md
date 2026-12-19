@@ -26,7 +26,7 @@ contribution in its own right.
 |---|---|
 | Main MCU | Nations **N32G435** (ARM Cortex-M4F) |
 | Wi-Fi/BLE | **X-C13SG** module — SoC is a **TG7100C**, a BL602 clone |
-| Display driver | Holtek HT16D13H |
+| Scale ADC / motor driver | HX712 / TC118AH |
 | Board | `HT16D13H_宠物喂食器Dreame版(AFF155)_PWR_V22A 20240928` |
 
 It is a **two-chip design**, which is what makes the project tractable: the N32G435
@@ -98,6 +98,13 @@ docs/protocol/   Network recon and UART findings; captures/ holds raw logs
 tools/recon/     Probe scripts
 openbeken/       The original driver plan
 ```
+
+## Related projects
+
+- [ArtNlk/mova_pf10a_firmware](https://github.com/ArtNlk/mova_pf10a_firmware):
+  replacement firmware for the main MCU of the MOVA PF10A, which uses the same board.
+  Its schematic was the starting point for our
+  [pin table](docs/hardware/n32g435-pinout.md#what-each-pin-does-on-this-board).
 
 ## Contributing
 

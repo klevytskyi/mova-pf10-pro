@@ -10,6 +10,10 @@ the least invasive route to local control of the whole project.
 > ~0.5 V, the floating reset default for an unconfigured GPIO, and nothing is
 > emitted at any baud rate. There is no way in through this header.
 >
+> The port itself works: [ArtNlk/mova_pf10a_firmware](https://github.com/ArtNlk/mova_pf10a_firmware)
+> replaces the MCU firmware on the same board and uses UART4 at 115200 for its logs.
+> That does not reopen the route for stock firmware.
+>
 > Kept as a record so nobody repeats the investigation. The rest of this document
 > is the reasoning and the measurements.
 

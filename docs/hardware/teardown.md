@@ -18,11 +18,25 @@ So the MOVA PF10 Pro is internally a **Dreame AFF155**. MOVA is a Dreame sub-bra
 launched in 2024, which is consistent — and it means Dreame ecosystem tooling and
 prior art are worth checking before assuming this device is unique.
 
-`HT16D13H` in the board name is the Holtek LED display driver, a common Chinese
-convention of naming the board after its display controller.
+`HT16D13H` was first read as a Holtek LED display driver after which the board was
+named. **No such chip has been found:** it is not visible in our photos, not in the
+PF10A schematic, and the button LED is driven directly by the MCU. Treat it as part of
+the board name only.
 
 A white QR label on the underside reads `0xbd192dbc` / `250314` — identical on both
-units, so not a serial number. The second line may be a date, 2025-03-14.
+units, so not a serial number. The second line may be a date, 2025-03-14. The PF10A
+board reads `0xc38dad69` / `2025.01.11`. A value per batch with a date suggests a
+firmware checksum, but CRC-32 variants and byte or word sums over the likely ranges of
+both dumps do not reproduce it.
+
+### The PF10A uses the same board
+
+Photos in [ArtNlk/mova_pf10a_firmware](https://github.com/ArtNlk/mova_pf10a_firmware)
+show a MOVA **PF10A** board with the same silkscreen, down to `V22A 20240928`, the same
+X-C13SG module and the same connectors. Its MCU also identifies itself as
+`mova.feeder.q2401`. The project is writing replacement firmware for the N32G435, the
+opposite choice to this one, and has no license, so this repo links to it and copies
+nothing from it.
 
 ## Major components
 
@@ -30,9 +44,9 @@ units, so not a serial number. The second line may be a date, 2025-03-14.
 |---|---|---|
 | U7 (large QFP) | **Nations N32G435** | Main MCU, ARM Cortex-M4F. Runs all feeder logic |
 | (shielded module) | **X-C13SG** | Wi-Fi b/g/n + BLE 5.0. See `module-x-c13sg.md` |
-| — | **HT16D13H** | LED display driver (board namesake) |
-| U8 | AVILINC 74HC.. | Logic buffer |
-| U1 (SOP-8) | marked `HT66..`/`CD..` | Unidentified — likely load-cell amplifier (HX711-class) |
+| U8 (SOP-14) | marked `AVIAIC HX712` | Load-cell ADC for the bowl scale |
+| U1 (SOP-8) | marked `TC118AH` | Motor driver (H-bridge), with `Rcs1` as its current-sense resistor |
+| U9 (SOP-8) | marking not legible | Probably the RX8010 clock chip: the PF10A schematic has one, the firmware talks to one, and this is the only other populated SOP-8 **(inferred)** |
 | LS1 | Buzzer | Audible alerts |
 | CE1/CE3/CE5 | Electrolytics incl. 470µF 10V | Power filtering |
 
@@ -81,7 +95,11 @@ Two unpopulated headers are broken out on the board, both of obvious value:
   `../protocol/factory-port.md`.
 
 Also present: `S1` tact switch (manual feed / pairing), `LD1`/`LD2` LEDs, and a
-`2303.B` FPC connector for the display.
+`2303.B` part first taken for a display connector. It is the underside of the X-C13SG
+module's antenna board, showing through the cut-out.
+
+Per-pin wiring of the motor, scale, sensors, buttons and clock is in
+[n32g435-pinout.md](n32g435-pinout.md#what-each-pin-does-on-this-board).
 
 ## Open questions
 

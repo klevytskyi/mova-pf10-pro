@@ -55,6 +55,59 @@ I²C, for the outside chance the module link is I²C rather than UART:
 Note that PA9/PA10 and PB10/PB11 each serve both a USART and an I²C. Continuity
 tracing alone will not distinguish the two — the capture will.
 
+## What each pin does on this board
+
+The starting point was the partial KiCad schematic of the **PF10A** in
+[ArtNlk/mova_pf10a_firmware](https://github.com/ArtNlk/mova_pf10a_firmware) (read at
+commit `0721511`, 2026-10-12). That board carries the same silkscreen as ours; see
+[teardown.md](teardown.md#the-pf10a-uses-the-same-board). Each row was then checked
+against the GPIO, ADC and I²C code in our own unit A dump, region A.
+
+- **Code** is where our stock firmware configures or uses the pin. It confirms the
+  pin and direction.
+- **What the pin is wired to** comes from the PF10A schematic unless noted. Except for
+  PB6, PB7, PA13, PA14, PB0 and PB1, nobody has traced these on a PF10 Pro.
+
+| Pin | LQFP48 | Function | Code (region A) |
+|---|---|---|---|
+| PA0, PA1 | 10, 11 | Motor driver inputs, through 1 kΩ. One high drives, the other reverses, both high brakes | `0x08004C9C`, `0x08004A94` |
+| PA2 | 12 | Motor current: ADC channel 3 across `Rcs1` (marked `R470`) | `0x08002874` |
+| PA9 | 30 | Motor rotation sensor output. Input with pull-up, active low, debounced over 11 reads | `0x08005108` |
+| PA15 | 38 | Rotation sensor power, high = on | `0x08005108`, `0x080051EC` |
+| PB3 | 39 | Hopper IR emitter, high = on, pulsed only while measuring | `0x08003DE4` |
+| PA4 | 14 | Hopper IR receiver, ADC channel 5 | `0x0800286A` |
+| PA8 | 29 | Scale clock (HX712 `PD_SCK`) | `0x08005E30` |
+| PB15 | 28 | Scale data (HX712 `DOUT`) | `0x08005678` |
+| PA6 | 16 | Battery voltage through a divider, ADC channel 7 | `0x08002860` |
+| PB4 | 40 | Mains present, high = yes, divided down from the 5 V input | `0x08002FFC` |
+| PB8 | 45 | Clock chip SCL, bit-banged I²C | `0x08005490`, `0x0800C178` |
+| PB5 | 41 | Clock chip SDA, bit-banged I²C | `0x08005490`, `0x0800C178` |
+| PB9 | 46 | Clock chip interrupt, falling edge | `0x08005490` |
+| PB10, PB11, PB12 | 21, 22, 25 | Button LED red, green, blue, each through an NPN transistor | `0x080042F0`, `0x08004444` |
+| PB13 | 26 | Front button, low = pressed | `0x0800350C` |
+| PC13 | 2 | Button on the underside (`S1`), low = pressed | `0x0800350C` |
+| PA7 | 17 | Buzzer, through an NPN transistor | `0x080030A4` |
+| PD14 | 5 | **Wi-Fi module power, high = on** | `0x08007034` off, `0x08007068` on |
+| PB6, PB7 | 42, 43 | USART1 to the module. Traced on our board | `0x08006CAC` |
+| PB0, PB1 | 18, 19 | UART4 on `上位机1`. Traced on our board | not initialised |
+| PA13, PA14 | 34, 37 | SWD. Traced on our board | — |
+
+PA12 (pin 33) is also read by the bootloader to choose between the two applications;
+see [mcu-firmware-analysis.md](../protocol/mcu-firmware-analysis.md#q6-region-b).
+
+Notes:
+
+- **The MCU can cut the module's power.** The "on" routine configures the UART pins,
+  drives PD14 high and enables USART1; the "off" routine does the reverse. To find out
+  whether an offline module is unpowered or hung, measure its pad 15 (3.3 V) or PD14
+  before power-cycling.
+- **The clock chip answers at I²C address `0x32`** (`0x64` write, `0x65` read). That
+  and the registers used (`0x17`, `0x1D`–`0x1F`, `0x30`–`0x32`) fit the RX8010 named in
+  the PF10A schematic. Its part number has not been read off our board.
+- **Green and blue were the open question** in the LED analysis. The PF10A schematic
+  and its firmware both give PB11 = green and PB12 = blue. Neither was checked on ours.
+- The scale is clocked 25 times per reading: 24 data bits plus one.
+
 ## Using this
 
 Buzz each soldered module pad (9, 10, 11, 12, 13, and 3) through to an MCU pin, read
@@ -146,6 +199,13 @@ Dreame-branded application, not an update slot: see
 identical, zero retries. Kept out of git like the module dumps. Two early bad reads in
 the same folder are renamed `*.CORRUPT-do-not-use.bin`.
 
+**Same application as the PF10A.** The dump published in
+[ArtNlk/mova_pf10a_firmware](https://github.com/ArtNlk/mova_pf10a_firmware) is
+byte-identical to unit A's from `0x08000000` to `0x08017018`: bootloader and the whole
+of region A. The differences are in region B, plus 15 bytes in the boot and config
+pages. So PF10A findings about region A apply here directly. Writing that image, or
+unit A's, to another feeder is untested, and the last pages hold per-unit calibration.
+
 This means the "no copy exists" warning below no longer holds **for unit A**. It still
 holds for unit B until that MCU is dumped too, and whether one unit's image can be
 written to the other is untested — treat the warning as standing.
@@ -173,8 +233,9 @@ state is `running` before disconnecting.
 ### ⚠️ Never unlock the chip
 
 Reading over SWD is safe. **Changing readout protection is not** — on this MCU family
-that triggers a **mass erase**, destroying the stock feeder firmware. No copy exists
-anywhere, so the unit would be permanently bricked, not recoverable.
+that triggers a **mass erase**, destroying the stock feeder firmware and the unit's
+calibration. Restoring either from another unit's dump has never been tested, so treat
+it as permanent.
 
 If a tool reports the device as read-protected, stop. Do not accept its offer to
 unlock, mass-erase, or "fix" the connection. Live debugging may still be available

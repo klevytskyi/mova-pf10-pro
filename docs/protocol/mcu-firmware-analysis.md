@@ -334,7 +334,7 @@ could be dead for over a minute. Stock avoids this by sending
 
 ### On battery
 
-Without mains the MCU switches the Wi-Fi module off and sleeps after ~5 s idle, waking
+Without mains the MCU switches the Wi-Fi module off (PD14 low, `0x08007034`) and sleeps after ~5 s idle, waking
 on the RTC alarm for feeds. **At or below 30 % it goes back to sleep without feeding**
 (`0x0800AEA8`). **[code]** With no module powered, nothing reports this.
 
@@ -361,14 +361,13 @@ affects it only through the `net` word and the light setting `3/2`.**
 
 ### Outputs
 
-Three GPIO lines with software PWM, written at `0x08004444`. The HT16D13H is not
-involved. **[code]**
+Three GPIO lines with software PWM, written at `0x08004444`. **[code]**
 
 | Channel | Pin | Colour |
 |---|---|---|
 | 0 | PB10 | Red **[inferred]**: the only channel lit for an empty hopper, which the user saw as red |
-| 1 | PB11 | Green or blue, not established |
-| 2 | PB12 | The other of the two |
+| 1 | PB11 | Green, per the [PF10A schematic and firmware](https://github.com/ArtNlk/mova_pf10a_firmware). Not checked on our board |
+| 2 | PB12 | Blue, same source |
 
 ### Normal operation
 

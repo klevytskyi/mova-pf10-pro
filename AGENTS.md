@@ -62,7 +62,8 @@ see `docs/hardware/` for the full detail and provenance.
 | Internal model | Dreame **AFF155** (MOVA is a Dreame sub-brand) |
 | Board silkscreen | `HT16D13H_宠物喂食器Dreame版(AFF155)_PWR_V22A 20240928` |
 | Main MCU | **Nations N32G435**, ARM Cortex-M4F |
-| Display driver | Holtek **HT16D13H** |
+| Scale ADC / motor driver | **HX712** / **TC118AH** |
+| Sibling model | **PF10A**: same board and same MCU application |
 | Wi-Fi/BLE module | **X-C13SG** (Shanghai ChipFresh), FCC ID `2A3M5-X-C13SG` |
 | Module SoC | **TG7100C** — a BL602 clone. RISC-V, 160 MHz, 276 KB RAM, 2 MB flash |
 | Module MAC (unit B) | `90:EB:48:xx:xx:xx` |
@@ -193,3 +194,5 @@ openbeken/         The original driver plan (historical)
 - OpenBeken: https://github.com/openshwprojects/OpenBK7231T_App
 - BL602 flashing: `bflb-mcu-tool` (PyPI), `blflash`, or BLDevCube
 - Prior art for Dreame local control: https://github.com/Tasshack/dreame-vacuum
+- PF10A schematic, photos and replacement MCU firmware (same board, no license, so
+  link but do not copy): https://github.com/ArtNlk/mova_pf10a_firmware
